@@ -1,13 +1,12 @@
+name: toy
+version: 1
+format: torchscript
+entrypoint: null
 batching:
   max_batch_latency_ms: 8
   max_batch_size: 32
-codecs:
-  default: json
 concurrency:
   max_concurrency: 8
-entrypoint: null
-format: torchscript
-name: toy
 signature:
   inputs:
     - dtype: int64
@@ -31,4 +30,5 @@ signature:
       shape:
         - batch
         - "1"
-version: 1
+codecs:
+  default: json
