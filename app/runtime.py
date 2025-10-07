@@ -29,6 +29,8 @@ class ModelRunner:
         self.cfg = cfg
         self.lm = lm
         self.sem = asyncio.Semaphore(cfg.concurrency.max_concurrency)
+        codecs_cfg = cfg.codecs or {}
+        self.default_codec = codecs_cfg.get("default", "base64")
         self.batcher = AsyncBatcher(
             cfg.batching.max_batch_size,
             cfg.batching.max_batch_latency_ms,
@@ -50,7 +52,9 @@ class ModelRunner:
             x = it["inputs"]
             for n in names:
                 if n in x:
-                    decoded[n].append(decode_tensor(x[n]))
+                    decoded[n].append(
+                        decode_tensor(x[n], default_codec=self.default_codec)
+                    )
                 else:
                     decoded[n].append(None)
             wants.append(it.get("outputs"))
@@ -70,7 +74,10 @@ class ModelRunner:
         n = next(iter(outputs.values())).shape[0]
         outs = []
         for i in range(n):
-            single = {k: encode_tensor(v[i]) for k, v in outputs.items()}
+            single = {
+                k: encode_tensor(v[i], codec=self.default_codec)
+                for k, v in outputs.items()
+            }
             outs.append(single)
         return outs
 

@@ -25,7 +25,9 @@ TORCH_DTYPE = {
 }
 
 
-def decode_tensor(obj: Dict[str, Any] | BaseModel) -> torch.Tensor:
+def decode_tensor(
+    obj: Dict[str, Any] | BaseModel, default_codec: str | None = None
+) -> torch.Tensor:
     if isinstance(obj, BaseModel):
         obj = obj.model_dump()
     dtype = obj["dtype"]
@@ -35,13 +37,25 @@ def decode_tensor(obj: Dict[str, Any] | BaseModel) -> torch.Tensor:
         raw = base64.b64decode(b64)
         arr = np.frombuffer(raw, dtype=DTYPE_MAP[dtype]).reshape(shape)
     else:
-        arr = np.array(obj["data"], dtype=DTYPE_MAP[dtype]).reshape(shape)
+        data = obj.get("data")
+        if data is None:
+            codec = default_codec or "json"
+            raise ValueError(
+                f"tensor payload missing data for codec '{codec}'"
+            )
+        arr = np.array(data, dtype=DTYPE_MAP[dtype]).reshape(shape)
     return torch.from_numpy(arr)
 
 
-def encode_tensor(t: torch.Tensor) -> Dict[str, Any]:
+def encode_tensor(t: torch.Tensor, codec: str = "base64") -> Dict[str, Any]:
     t = t.detach().cpu().contiguous()
     arr = t.numpy()
-    raw = arr.tobytes(order="C")
-    b64 = base64.b64encode(raw).decode("ascii")
-    return {"dtype": str(arr.dtype), "shape": list(arr.shape), "base64": b64}
+    payload = {"dtype": str(arr.dtype), "shape": list(arr.shape)}
+    if codec == "base64":
+        raw = arr.tobytes(order="C")
+        payload["base64"] = base64.b64encode(raw).decode("ascii")
+        return payload
+    if codec == "json":
+        payload["data"] = arr.tolist()
+        return payload
+    raise ValueError(f"unsupported tensor codec '{codec}'")
