@@ -1,31 +1,46 @@
+
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.responses import PlainTextResponse
-from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+
+from app import api, health
 from app.logging import configure_logging
 from app.metrics import READY
 from app.server import Server
-from app import api, health
 
 configure_logging()
 
-app = FastAPI(title="PyTorch Model Server", version="2.0.0")
-app.include_router(health.router)
-app.include_router(api.router)
 
-
-@app.on_event("startup")
-async def startup():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    started = False
+    server = Server.instance()
     try:
-        await Server.instance().start()
+        await server.start()
         READY.set(1)
+        started = True
+        yield
     except Exception:
         READY.set(0)
         raise
+    finally:
+        if started:
+            try:
+                await server.stop()
+            finally:
+                READY.set(0)
 
 
-@app.on_event("shutdown")
-async def shutdown():
-    await Server.instance().stop()
+def create_app() -> FastAPI:
+    application = FastAPI(title="PyTorch Model Server", version="2.0.0", lifespan=lifespan)
+    application.include_router(health.router)
+    application.include_router(api.router)
+    return application
+
+
+app = create_app()
 
 
 @app.get("/metrics")
