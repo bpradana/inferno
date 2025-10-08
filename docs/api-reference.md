@@ -58,7 +58,7 @@ Each tensor payload (`TensorIn`) obeys:
 ## Model Administration
 
 ### `GET /v1/models`
-List known models with their active versions and versions marked as loaded. When Redis is configured, the response reflects the shared state across all replicas; otherwise it reflects the local in-memory view.
+List known models with their active versions and versions marked as loaded. When Redis is configured, the response reflects the shared state across all replicas, and the background reconciler on each pod keeps local runners aligned with it; otherwise it reflects the local in-memory view.
 
 **Response** (`200 OK`)
 ```json
@@ -114,7 +114,7 @@ Fetch metadata for a specific model. Triggers lazy load if the model has not bee
 Errors: `404` if the model does not exist on disk.
 
 ### `POST /v1/models:load`
-Load a model version into memory and register a runner. When Redis is enabled the shared state is updated so other replicas pick up the same active and loaded metadata.
+Load a model version into memory and register a runner. When Redis is enabled the shared state is updated so other replicas pick up the same active and loaded metadata via their background reconciler.
 
 **Request Body**
 ```json
@@ -129,7 +129,7 @@ Load a model version into memory and register a runner. When Redis is enabled th
 - `422`: Invalid request payload (e.g., blank name or non-positive version).
 
 ### `POST /v1/models:unload`
-Stop a runner and unload a model version. Redis-backed deployments propagate the removal to all replicas.
+Stop a runner and unload a model version. Redis-backed deployments propagate the removal to all replicas, and their reconcilers stop the corresponding runners.
 
 **Request Body**
 ```json

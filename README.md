@@ -9,7 +9,7 @@ Inferno is a lightweight inference server that hosts multiple machine learning m
 - **Flexible codecs**: JSON for small payloads and base64 for contiguous binary data, with dtype enforcement and shape checks.
 - **Observability first**: Structured logging, Prometheus metrics, and readiness/liveness endpoints for orchestration systems.
 - **Pluggable runtimes**: TorchScript models or user-defined Python entry points that conform to a simple signature contract.
-- **Shared state (optional)**: Coordinate active and loaded model metadata via Redis when running multiple replicas.
+- **Shared state (optional)**: Coordinate active and loaded model metadata via Redis when running multiple replicas and let a background reconciler in each pod keep local runners aligned with the shared state.
 
 ## Table of Contents
 - [Getting Started](#getting-started)
@@ -76,6 +76,8 @@ Runtime configuration is managed through environment variables interpreted by `a
 | `METRICS_BUCKETS` | `0.005,0.01,0.02,0.04,0.08,0.16,0.32,0.64,1.28` | Prometheus latency histogram buckets (seconds). |
 | `REDIS_URL` | _unset_ | When set, enables a Redis-backed state store (e.g., `redis://hostname:6379/0`). |
 | `REDIS_PREFIX` | `inferno:model_state` | Key prefix used for Redis state entries. |
+| `STATE_RECONCILE_ENABLED` | `True` | Toggle the background reconciler that syncs runners with Redis state. |
+| `STATE_RECONCILE_INTERVAL_S` | `5.0` | Seconds between reconciliation sweeps when Redis is enabled. |
 
 Set variables using your process manager (e.g., `export DEVICE=cpu`). Unknown environment variables are ignored.
 
@@ -222,3 +224,4 @@ For end-to-end deployment patterns—including Docker builds, Gunicorn process m
 
 Contributions should include updated tests and documentation when behavior changes. For large modifications, describe the expected API changes and operational impact in your pull request.
 - Configure `REDIS_URL` when running multiple replicas so they share active/loaded state. Without it, each pod keeps state in-process and must receive administrative calls individually.
+- With Redis configured, pods run a background reconciler that periodically reads the shared state and auto-loads or unloads runners to match the desired versions.

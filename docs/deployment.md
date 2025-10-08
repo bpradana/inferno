@@ -61,6 +61,7 @@ When deploying to Kubernetes or similar orchestrators:
 - **Volumes**: Mount a `PersistentVolume` or object-store sync for the `models/` directory.
 - **Config**: Inject environment variables via ConfigMaps or Secrets.
 - **State Sharing**: Set `REDIS_URL` to point at a shared Redis instance so all replicas observe the same active/loaded model metadata.
+- **Reconciliation**: Leave `STATE_RECONCILE_ENABLED=true` (default) so each pod polls Redis and loads or unloads runners automatically. Tune `STATE_RECONCILE_INTERVAL_S` to balance freshness and Redis load.
 - **Probes**: Use HTTP probes:
   - Liveness: `GET /health/live`
   - Readiness: `GET /health/ready`
@@ -106,5 +107,6 @@ By following these practices, you can operate Inferno reliably in production whi
 ## Shared Model State
 
 - When running a single instance, Inferno keeps track of active and loaded versions in-process.
-- For multi-replica deployments, configure `REDIS_URL` (and optionally `REDIS_PREFIX`) so each pod reads and updates the same metadata. Administrative calls (`/v1/models:load`, `/v1/models:unload`) update Redis, and every pod consults it before resolving the active version for inference.
+- For multi-replica deployments, configure `REDIS_URL` (and optionally `REDIS_PREFIX`) so each pod reads and updates the same metadata. Administrative calls (`/v1/models:load`, `/v1/models:unload`) update Redis, and every pod consults it before resolving the active version for inference. When `STATE_RECONCILE_ENABLED` is true, a background loop periodically reloads or unloads runners so each pod converges on the desired versions; adjust `STATE_RECONCILE_INTERVAL_S` as needed.
+- If you need to orchestrate rollouts manually, set `STATE_RECONCILE_ENABLED=false` and issue explicit load/unload calls to every replica.
 - Redis connectivity issues fall back to raising request errors; make sure the dependency is part of your readiness checks when enabled.

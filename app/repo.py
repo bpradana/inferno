@@ -126,6 +126,11 @@ class ModelRepository:
             MODEL_LOADED.labels(name, str(version)).set(0)
         self.state_store.remove_loaded(name, version)
 
+    def drop_local(self, name: str, version: int):
+        if (name, version) in self.models:
+            del self.models[(name, version)]
+            MODEL_LOADED.labels(name, str(version)).set(0)
+
     def get(self, name: str, version: int | None = None) -> LoadedModel:
         if version is None:
             version = self.active.get(name)
