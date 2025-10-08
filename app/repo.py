@@ -1,8 +1,10 @@
 from __future__ import annotations
 import yaml
 import importlib
+import importlib.util
 import torch
 import logging
+import sys
 from pathlib import Path
 from typing import Dict, Tuple
 from app.signature import ModelConfig
@@ -42,11 +44,44 @@ class ModelRepository:
             if not cfg.entrypoint:
                 raise RuntimeError("python model requires entrypoint")
             mod_name, fn_name = cfg.entrypoint.split(":")
-            mod = importlib.import_module(mod_name)
+            mod = self._import_entrypoint_module(mod_name, base, cfg)
             fn = getattr(mod, fn_name)
             obj = fn(device=self.device)
             obj.eval()
             return obj
+
+    def _import_entrypoint_module(
+        self, mod_name: str, base: Path, cfg: ModelConfig
+    ):
+        try:
+            return importlib.import_module(mod_name)
+        except ModuleNotFoundError as exc:
+            # Attempt to load module from the model directory when it's not on sys.path
+            rel_path = Path(*mod_name.split("."))
+            file_candidate = (base / rel_path).with_suffix(".py")
+            package_candidate = base / rel_path / "__init__.py"
+
+            if file_candidate.exists():
+                location = file_candidate
+            elif package_candidate.exists():
+                location = package_candidate
+            else:
+                raise exc
+
+            spec_name = (
+                f"inferno_models.{cfg.name}.{cfg.version}."
+                f"{mod_name.replace('.', '_')}"
+            )
+            spec = importlib.util.spec_from_file_location(spec_name, location)
+            if spec is None or spec.loader is None:
+                raise ImportError(
+                    f"Unable to load module '{mod_name}' from '{location}'"
+                )
+
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[spec_name] = module
+            spec.loader.exec_module(module)
+            return module
 
     def discover(self):
         for name_dir in self.root.iterdir():
