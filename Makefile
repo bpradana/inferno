@@ -1,4 +1,4 @@
-.PHONY: help install test serve format dev
+.PHONY: help install test serve lint check dev export
 
 .DEFAULT_GOAL := help
 
@@ -23,3 +23,6 @@ check: ## Format the code using ruff
 
 dev: ## Start the development server
 	fastapi dev app/main.py
+
+export: ## Export UV lock to requirements.txt
+	uv export --format requirements-txt > requirements.txt
