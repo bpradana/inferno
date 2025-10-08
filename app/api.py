@@ -7,6 +7,7 @@ from app.schemas import (
     UnloadModelRequest,
 )
 from app.server import Server
+from app.validation import validate_predict_request
 
 router = APIRouter()
 
@@ -17,6 +18,7 @@ async def predict(name: str, req: PredictRequest):
     runner = server.get_runner(name)
     if not runner:
         raise HTTPException(status_code=404, detail="model not found or not loaded")
+    validate_predict_request(req, runner.cfg)
     out = await runner.predict(
         {"inputs": req.inputs, "outputs": req.outputs}, req.timeout_ms
     )

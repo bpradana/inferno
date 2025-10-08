@@ -1,34 +1,19 @@
 name: toy
 version: 1
-format: torchscript
-entrypoint: null
-batching:
-    max_batch_latency_ms: 8
-    max_batch_size: 32
-concurrency:
-    max_concurrency: 8
+format: python
+entrypoint: model:load_model
 signature:
     inputs:
-        - dtype: int64
-          name: tokens
+        - name: tokens
+          dtype: float32
           shape:
               - batch
-              - seq
-        - dtype: int64
-          name: mask
-          shape:
-              - batch
-              - seq
+              - 4
     outputs:
-        - dtype: float32
-          name: probs
+        - name: probs
+          dtype: float32
           shape:
               - batch
-              - "3"
-        - dtype: float32
-          name: total
-          shape:
-              - batch
-              - "1"
+              - 2
 codecs:
     default: json
