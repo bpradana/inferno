@@ -1,0 +1,24 @@
+.PHONY: help install test serve format dev
+
+.DEFAULT_GOAL := help
+
+help: ## List available make targets
+	@grep -E '^[a-zA-Z_/-]+:.*?##' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?##"} {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
+
+install: ## Install inferno package in editable mode
+	pip install -e .
+
+test: ## Run the unit test suite
+	PYTHONPATH=. pytest
+
+serve: ## Launch the API locally with uvicorn
+	uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
+
+lint: ## lint the code using ruff
+	ruff format
+
+check: ## format the code using ruff
+	ruff format --check
+
+dev: ## Start the development server
+	fastapi dev app/main.py
