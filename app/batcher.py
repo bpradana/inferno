@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from collections import deque
+from contextlib import suppress
 from typing import Any, Callable, List, Tuple
 
 log = logging.getLogger("batcher")
@@ -27,6 +28,8 @@ class AsyncBatcher:
     async def stop(self):
         if self._task:
             self._task.cancel()
+            with suppress(asyncio.CancelledError):
+                await self._task
             self._task = None
 
     async def _loop(self):
@@ -54,9 +57,13 @@ class AsyncBatcher:
                     fut.set_exception(e)
 
     async def submit(self, item: Any) -> Any:
-        fut = asyncio.get_running_loop().create_future()
+        loop = asyncio.get_running_loop()
+        fut = loop.create_future()
+        should_flush = False
         async with self._lock:
             self._q.append((item, fut))
             if len(self._q) >= self.max_batch_size:
-                await self.flush()
+                should_flush = True
+        if should_flush:
+            await self.flush()
         return await fut
