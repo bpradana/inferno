@@ -4,6 +4,7 @@ from typing import Dict, Tuple
 from app.config import settings
 from app.repo import ModelRepository
 from app.runtime import ModelRunner, _device_for
+from app.state import InMemoryStateStore, RedisStateStore, ModelStateStore
 
 log = logging.getLogger("server")
 
@@ -19,8 +20,12 @@ class Server:
 
     def __init__(self):
         device = _device_for(settings.device)
-        self.repo = ModelRepository(settings.repo_root, device=device)
+        state_store = self._build_state_store()
+        self.repo = ModelRepository(
+            settings.repo_root, device=device, state_store=state_store
+        )
         self.runners: Dict[Tuple[str, int], ModelRunner] = {}
+        self.state_store = state_store
 
     async def start(self):
         self.repo.discover()
@@ -52,3 +57,8 @@ class Server:
         if version is None:
             version = self.repo.active.get(name)
         return self.runners.get((name, version))
+
+    def _build_state_store(self) -> ModelStateStore:
+        if settings.redis_url:
+            return RedisStateStore(settings.redis_url, settings.redis_prefix)
+        return InMemoryStateStore()

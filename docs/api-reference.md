@@ -58,17 +58,43 @@ Each tensor payload (`TensorIn`) obeys:
 ## Model Administration
 
 ### `GET /v1/models`
-List known models, their active versions, and currently loaded revisions.
+List known models with their active versions and versions marked as loaded. When Redis is configured, the response reflects the shared state across all replicas; otherwise it reflects the local in-memory view.
 
 **Response** (`200 OK`)
 ```json
 {
-  "active": {"toy": 1, "python": 1},
-  "loaded": {"toy": [1], "python": [1]}
+  "models": {
+    "toy": {
+      "active_version": 2,
+      "loaded_versions": [2],
+      "is_active_loaded": true
+    },
+    "python": {
+      "active_version": 1,
+      "loaded_versions": [1],
+      "is_active_loaded": true
+    }
+  }
 }
 ```
-- `active`: map of model name → active version determined during discovery.
-- `loaded`: map of model name → list of versions currently resident in memory.
+- `active_version`: the version selected for inference when no version override is supplied.
+- `loaded_versions`: versions currently tracked as loaded; pods load them lazily if missing.
+- `is_active_loaded`: `true` when the active version is part of `loaded_versions`.
+
+### `GET /v1/models/{name}/active`
+Return the active version metadata for a single model.
+
+**Response** (`200 OK`)
+```json
+{
+  "name": "toy",
+  "active_version": 2,
+  "is_loaded": true,
+  "loaded_versions": [1, 2]
+}
+```
+- `is_loaded`: mirrors `true` when the active version is tracked as loaded.
+- `loaded_versions`: convenience list for clients that need to inspect all loaded revisions.
 
 ### `GET /v1/models/{name}`
 Fetch metadata for a specific model. Triggers lazy load if the model has not been loaded yet.
@@ -88,7 +114,7 @@ Fetch metadata for a specific model. Triggers lazy load if the model has not bee
 Errors: `404` if the model does not exist on disk.
 
 ### `POST /v1/models:load`
-Load a model version into memory and register a runner.
+Load a model version into memory and register a runner. When Redis is enabled the shared state is updated so other replicas pick up the same active and loaded metadata.
 
 **Request Body**
 ```json
@@ -103,7 +129,7 @@ Load a model version into memory and register a runner.
 - `422`: Invalid request payload (e.g., blank name or non-positive version).
 
 ### `POST /v1/models:unload`
-Stop a runner and unload a model version.
+Stop a runner and unload a model version. Redis-backed deployments propagate the removal to all replicas.
 
 **Request Body**
 ```json

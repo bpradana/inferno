@@ -9,6 +9,7 @@ Inferno is a lightweight inference server that hosts multiple machine learning m
 - **Flexible codecs**: JSON for small payloads and base64 for contiguous binary data, with dtype enforcement and shape checks.
 - **Observability first**: Structured logging, Prometheus metrics, and readiness/liveness endpoints for orchestration systems.
 - **Pluggable runtimes**: TorchScript models or user-defined Python entry points that conform to a simple signature contract.
+- **Shared state (optional)**: Coordinate active and loaded model metadata via Redis when running multiple replicas.
 
 ## Table of Contents
 - [Getting Started](#getting-started)
@@ -73,6 +74,8 @@ Runtime configuration is managed through environment variables interpreted by `a
 | `PRELOAD` | `True` | Eagerly load active versions at startup when `True`; lazy load otherwise. |
 | `UVICORN_ACCESS_LOG` | `False` | Enables Uvicorn access logging when set to `True`. |
 | `METRICS_BUCKETS` | `0.005,0.01,0.02,0.04,0.08,0.16,0.32,0.64,1.28` | Prometheus latency histogram buckets (seconds). |
+| `REDIS_URL` | _unset_ | When set, enables a Redis-backed state store (e.g., `redis://hostname:6379/0`). |
+| `REDIS_PREFIX` | `inferno:model_state` | Key prefix used for Redis state entries. |
 
 Set variables using your process manager (e.g., `export DEVICE=cpu`). Unknown environment variables are ignored.
 
@@ -167,8 +170,9 @@ Outputs mirror the codec used by the model runner (defaults to the model-level `
 
 ## Administrative APIs
 For payload schemas and error codes, refer to the [API Reference](docs/api-reference.md).
-- `GET /v1/models` — Active version map and loaded versions per model.
+- `GET /v1/models` — Unified view of active and (optionally) loaded versions per model.
 - `GET /v1/models/{name}` — Model metadata and full signature (triggers lazy load if needed).
+- `GET /v1/models/{name}/active` — Active version metadata (name, version, loaded state).
 - `POST /v1/models:load` — Body `{ "name": "model", "version": 3 }` loads a model and registers a runner.
 - `POST /v1/models:unload` — Body `{ "name": "model", "version": 2 }` unloads the runner and model from memory.
 
@@ -217,3 +221,4 @@ For end-to-end deployment patterns—including Docker builds, Gunicorn process m
 5. Add or update models under `models/` and extend the test coverage for new endpoints or validation rules.
 
 Contributions should include updated tests and documentation when behavior changes. For large modifications, describe the expected API changes and operational impact in your pull request.
+- Configure `REDIS_URL` when running multiple replicas so they share active/loaded state. Without it, each pod keeps state in-process and must receive administrative calls individually.

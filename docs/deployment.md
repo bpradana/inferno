@@ -60,6 +60,7 @@ When deploying to Kubernetes or similar orchestrators:
 - **Pods**: Run Gunicorn with multiple workers. Align container resources (`requests`/`limits`) with model memory and compute requirements.
 - **Volumes**: Mount a `PersistentVolume` or object-store sync for the `models/` directory.
 - **Config**: Inject environment variables via ConfigMaps or Secrets.
+- **State Sharing**: Set `REDIS_URL` to point at a shared Redis instance so all replicas observe the same active/loaded model metadata.
 - **Probes**: Use HTTP probes:
   - Liveness: `GET /health/live`
   - Readiness: `GET /health/ready`
@@ -101,3 +102,9 @@ When deploying to Kubernetes or similar orchestrators:
 - Regularly back up configuration (`model.yaml`, environment settings) to ensure reproducible deployments.
 
 By following these practices, you can operate Inferno reliably in production while keeping deployment workflows predictable and observable.
+
+## Shared Model State
+
+- When running a single instance, Inferno keeps track of active and loaded versions in-process.
+- For multi-replica deployments, configure `REDIS_URL` (and optionally `REDIS_PREFIX`) so each pod reads and updates the same metadata. Administrative calls (`/v1/models:load`, `/v1/models:unload`) update Redis, and every pod consults it before resolving the active version for inference.
+- Redis connectivity issues fall back to raising request errors; make sure the dependency is part of your readiness checks when enabled.

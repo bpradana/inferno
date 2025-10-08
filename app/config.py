@@ -7,6 +7,8 @@ class Settings(BaseSettings):
     preload: bool = True  # preload on startup
     uvicorn_access_log: bool = False
     metrics_buckets: str = "0.005,0.01,0.02,0.04,0.08,0.16,0.32,0.64,1.28"
+    redis_url: str | None = None
+    redis_prefix: str = "inferno:model_state"
 
     model_config = SettingsConfigDict(
         env_prefix="", env_file=None, extra="ignore"

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Dict, Tuple
 from app.signature import ModelConfig
 from app.metrics import MODEL_LOADED
+from app.state import ModelStateStore, InMemoryStateStore
 
 log = logging.getLogger("repo")
 
@@ -21,11 +22,20 @@ class LoadedModel:
 
 
 class ModelRepository:
-    def __init__(self, root: str, device: str):
+    def __init__(
+        self,
+        root: str,
+        device: str,
+        state_store: ModelStateStore | None = None,
+    ):
         self.root = Path(root)
         self.device = device
         self.models: Dict[Tuple[str, int], LoadedModel] = {}
-        self.active: Dict[str, int] = {}
+        self.state_store: ModelStateStore = state_store or InMemoryStateStore()
+
+    @property
+    def active(self) -> Dict[str, int]:
+        return self.state_store.get_active()
 
     def _load_yaml(self, p: Path) -> ModelConfig:
         data = yaml.safe_load(p.read_text())
@@ -84,6 +94,7 @@ class ModelRepository:
             return module
 
     def discover(self):
+        active_map = self.state_store.get_active()
         for name_dir in self.root.iterdir():
             if not name_dir.is_dir():
                 continue
@@ -97,20 +108,23 @@ class ModelRepository:
             )
             if not versions:
                 continue
-            self.active.setdefault(name_dir.name, versions[0])
+            if name_dir.name not in active_map:
+                self.state_store.set_active(name_dir.name, versions[0])
 
     def load(self, name: str, version: int):
         base = self.root / name / str(version)
         cfg = self._load_yaml(base / "model.yaml")
         obj = self._load_obj(cfg, base)
         self.models[(name, version)] = LoadedModel(cfg, obj, self.device)
-        self.active[name] = version
+        self.state_store.set_active(name, version)
+        self.state_store.add_loaded(name, version)
         MODEL_LOADED.labels(name, str(version)).set(1)
 
     def unload(self, name: str, version: int):
         if (name, version) in self.models:
             del self.models[(name, version)]
             MODEL_LOADED.labels(name, str(version)).set(0)
+        self.state_store.remove_loaded(name, version)
 
     def get(self, name: str, version: int | None = None) -> LoadedModel:
         if version is None:
@@ -121,6 +135,10 @@ class ModelRepository:
         return self.models[key]
 
     def list(self):
+        loaded = self.state_store.get_loaded()
+        if loaded:
+            return loaded
+        # Fallback to local state when store empty
         out = {}
         for (name, version), lm in self.models.items():
             out.setdefault(name, []).append(version)
