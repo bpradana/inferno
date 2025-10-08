@@ -64,9 +64,7 @@ class Server:
         if key in self.runners:
             del self.runners[key]
 
-    def get_runner(
-        self, name: str, version: int | None = None
-    ) -> ModelRunner | None:
+    def get_runner(self, name: str, version: int | None = None) -> ModelRunner | None:
         if version is None:
             version = self.repo.active.get(name)
         return self.runners.get((name, version))

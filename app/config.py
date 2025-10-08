@@ -12,9 +12,7 @@ class Settings(BaseSettings):
     state_reconcile_enabled: bool = True
     state_reconcile_interval_s: float = 5.0
 
-    model_config = SettingsConfigDict(
-        env_prefix="", env_file=None, extra="ignore"
-    )
+    model_config = SettingsConfigDict(env_prefix="", env_file=None, extra="ignore")
 
 
 settings = Settings()

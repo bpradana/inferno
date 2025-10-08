@@ -60,9 +60,7 @@ class ModelRepository:
             obj.eval()
             return obj
 
-    def _import_entrypoint_module(
-        self, mod_name: str, base: Path, cfg: ModelConfig
-    ):
+    def _import_entrypoint_module(self, mod_name: str, base: Path, cfg: ModelConfig):
         try:
             return importlib.import_module(mod_name)
         except ModuleNotFoundError as exc:
@@ -79,8 +77,7 @@ class ModelRepository:
                 raise exc
 
             spec_name = (
-                f"inferno_models.{cfg.name}.{cfg.version}."
-                f"{mod_name.replace('.', '_')}"
+                f"inferno_models.{cfg.name}.{cfg.version}.{mod_name.replace('.', '_')}"
             )
             spec = importlib.util.spec_from_file_location(spec_name, location)
             if spec is None or spec.loader is None:

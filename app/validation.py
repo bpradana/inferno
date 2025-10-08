@@ -12,8 +12,14 @@ def _collect_input_decls(signature: List[TensorDecl]) -> Dict[str, TensorDecl]:
     return {decl.name: decl for decl in signature}
 
 
-def _validate_required_inputs(req: PredictRequest, decls: Dict[str, TensorDecl]) -> None:
-    missing = [name for name, decl in decls.items() if not decl.optional and name not in req.inputs]
+def _validate_required_inputs(
+    req: PredictRequest, decls: Dict[str, TensorDecl]
+) -> None:
+    missing = [
+        name
+        for name, decl in decls.items()
+        if not decl.optional and name not in req.inputs
+    ]
     if missing:
         expected = ", ".join(sorted(decls))
         detail = (
@@ -24,7 +30,9 @@ def _validate_required_inputs(req: PredictRequest, decls: Dict[str, TensorDecl])
         raise HTTPException(status_code=422, detail=detail)
 
 
-def _validate_unexpected_inputs(req: PredictRequest, decls: Dict[str, TensorDecl]) -> None:
+def _validate_unexpected_inputs(
+    req: PredictRequest, decls: Dict[str, TensorDecl]
+) -> None:
     unexpected = sorted(set(req.inputs) - set(decls))
     if unexpected:
         expected = ", ".join(sorted(decls))
@@ -56,7 +64,9 @@ def _validate_input_shapes(req: PredictRequest, decls: Dict[str, TensorDecl]) ->
             )
             continue
 
-        for dim_index, (expected_dim, actual_dim) in enumerate(zip(decl.shape, tensor.shape)):
+        for dim_index, (expected_dim, actual_dim) in enumerate(
+            zip(decl.shape, tensor.shape)
+        ):
             if isinstance(expected_dim, int) and expected_dim != actual_dim:
                 messages.append(
                     f"input '{name}' dimension {dim_index} expects size {expected_dim} but received {actual_dim}"
@@ -75,7 +85,11 @@ def _validate_outputs(req: PredictRequest, cfg: ModelConfig) -> None:
         detail = (
             "Unknown output(s) requested: "
             + ", ".join(unknown)
-            + (f". Available outputs: {', '.join(sorted(available))}" if available else "")
+            + (
+                f". Available outputs: {', '.join(sorted(available))}"
+                if available
+                else ""
+            )
         )
         raise HTTPException(status_code=422, detail=detail)
 

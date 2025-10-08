@@ -42,9 +42,7 @@ def decode_tensor(
         data = obj.get("data")
         if data is None:
             codec = default_codec or "json"
-            raise ValueError(
-                f"tensor payload missing data for codec '{codec}'"
-            )
+            raise ValueError(f"tensor payload missing data for codec '{codec}'")
         arr = np.array(data, dtype=DTYPE_MAP[dtype]).reshape(shape)
     return torch.from_numpy(arr)
 

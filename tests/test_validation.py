@@ -36,22 +36,16 @@ def model_cfg():
 def make_tensor(dtype="float32", shape=(4,), data=None):
     if data is None:
         data = list(range(1, shape[-1] + 1))
-    return TensorIn.model_validate(
-        {"dtype": dtype, "shape": list(shape), "data": data}
-    )
+    return TensorIn.model_validate({"dtype": dtype, "shape": list(shape), "data": data})
 
 
 def test_validate_predict_request_passes_for_valid_payload(model_cfg):
-    req = PredictRequest.model_validate(
-        {"inputs": {"tokens": make_tensor()}}
-    )
+    req = PredictRequest.model_validate({"inputs": {"tokens": make_tensor()}})
     validate_predict_request(req, model_cfg)
 
 
 def test_validate_predict_request_missing_required(model_cfg):
-    req = PredictRequest.model_validate(
-        {"inputs": {"mask": make_tensor()}}
-    )
+    req = PredictRequest.model_validate({"inputs": {"mask": make_tensor()}})
     with pytest.raises(HTTPException) as exc:
         validate_predict_request(req, model_cfg)
     assert "Missing required input" in exc.value.detail

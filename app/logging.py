@@ -7,9 +7,7 @@ import time
 class JsonFormatter(logging.Formatter):
     def format(self, record):
         base = {
-            "ts": time.strftime(
-                "%Y-%m-%dT%H:%M:%SZ", time.gmtime(record.created)
-            ),
+            "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(record.created)),
             "level": record.levelname,
             "msg": record.getMessage(),
             "logger": record.name,

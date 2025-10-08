@@ -1,4 +1,3 @@
-
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -34,7 +33,9 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    application = FastAPI(title="PyTorch Model Server", version="2.0.0", lifespan=lifespan)
+    application = FastAPI(
+        title="PyTorch Model Server", version="2.0.0", lifespan=lifespan
+    )
     application.include_router(health.router)
     application.include_router(api.router)
     return application

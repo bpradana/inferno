@@ -25,9 +25,7 @@ def _device_for(device: str) -> str:
 
 
 class ModelRunner:
-    def __init__(
-        self, repo: ModelRepository, cfg: ModelConfig, lm: LoadedModel
-    ):
+    def __init__(self, repo: ModelRepository, cfg: ModelConfig, lm: LoadedModel):
         self.repo = repo
         self.cfg = cfg
         self.lm = lm
@@ -104,9 +102,7 @@ class ModelRunner:
             return y
         raise RuntimeError("Unsupported model output type")
 
-    def _handle_batch(
-        self, items: List[Dict[str, Any]]
-    ) -> List[Dict[str, Any]]:
+    def _handle_batch(self, items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         model_name = self.cfg.name
         route = "predict"
         INFER_REQUESTS.labels(model_name, route).inc(len(items))
@@ -127,9 +123,7 @@ class ModelRunner:
                     final.append(single)
             return final
         except Exception as e:
-            INFER_EXCEPTIONS.labels(
-                model_name, route, e.__class__.__name__
-            ).inc()
+            INFER_EXCEPTIONS.labels(model_name, route, e.__class__.__name__).inc()
             raise
 
     async def predict(self, payload: Dict[str, Any], timeout_ms: int | None):

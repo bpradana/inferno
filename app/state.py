@@ -13,24 +13,19 @@ except ModuleNotFoundError:  # pragma: no cover - redis optional
 
 class ModelStateStore(ABC):
     @abstractmethod
-    def get_active(self) -> Dict[str, int]:
-        ...
+    def get_active(self) -> Dict[str, int]: ...
 
     @abstractmethod
-    def set_active(self, name: str, version: int) -> None:
-        ...
+    def set_active(self, name: str, version: int) -> None: ...
 
     @abstractmethod
-    def get_loaded(self) -> Dict[str, List[int]]:
-        ...
+    def get_loaded(self) -> Dict[str, List[int]]: ...
 
     @abstractmethod
-    def add_loaded(self, name: str, version: int) -> None:
-        ...
+    def add_loaded(self, name: str, version: int) -> None: ...
 
     @abstractmethod
-    def remove_loaded(self, name: str, version: int) -> None:
-        ...
+    def remove_loaded(self, name: str, version: int) -> None: ...
 
 
 class InMemoryStateStore(ModelStateStore):
@@ -89,7 +84,9 @@ class RedisStateStore(ModelStateStore):
         except json.JSONDecodeError:
             return {}
 
-    def _dump_json(self, key: str, payload: Dict[str, int] | Dict[str, List[int]]) -> None:
+    def _dump_json(
+        self, key: str, payload: Dict[str, int] | Dict[str, List[int]]
+    ) -> None:
         self._client.set(key, json.dumps(payload))
 
     def get_active(self) -> Dict[str, int]:
@@ -103,7 +100,9 @@ class RedisStateStore(ModelStateStore):
 
     def get_loaded(self) -> Dict[str, List[int]]:
         raw = self._load_json(self._loaded_key)
-        return {k: sorted([int(v) for v in vals], reverse=True) for k, vals in raw.items()}
+        return {
+            k: sorted([int(v) for v in vals], reverse=True) for k, vals in raw.items()
+        }
 
     def add_loaded(self, name: str, version: int) -> None:
         loaded = self.get_loaded()
@@ -126,4 +125,3 @@ class RedisStateStore(ModelStateStore):
         else:
             loaded.pop(name, None)
         self._dump_json(self._loaded_key, loaded)
-

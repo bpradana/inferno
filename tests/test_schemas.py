@@ -42,18 +42,14 @@ def test_tensorin_validates_base64_size():
 def test_predict_request_rejects_duplicate_outputs():
     tensor = TensorIn.model_validate(make_tensor())
     with pytest.raises(ValidationError) as exc:
-        PredictRequest.model_validate(
-            {"inputs": {"x": tensor}, "outputs": ["y", "y"]}
-        )
+        PredictRequest.model_validate({"inputs": {"x": tensor}, "outputs": ["y", "y"]})
     assert "duplicate output" in str(exc.value)
 
 
 def test_predict_request_requires_positive_timeout():
     tensor = TensorIn.model_validate(make_tensor())
     with pytest.raises(ValidationError) as exc:
-        PredictRequest.model_validate(
-            {"inputs": {"x": tensor}, "timeout_ms": 0}
-        )
+        PredictRequest.model_validate({"inputs": {"x": tensor}, "timeout_ms": 0})
     assert "timeout_ms must be a positive integer" in str(exc.value)
 
 
