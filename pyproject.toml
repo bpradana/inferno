@@ -1,7 +1,7 @@
 [project]
 name = "inferno"
 version = "0.1.0"
-description = "Add your description here"
+description = "Inference Server"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

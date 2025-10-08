@@ -1,8 +1,9 @@
 from fastapi import APIRouter, HTTPException
+
 from app.schemas import (
+    LoadModelRequest,
     PredictRequest,
     PredictResponse,
-    LoadModelRequest,
     UnloadModelRequest,
 )
 from app.server import Server
@@ -15,9 +16,7 @@ async def predict(name: str, req: PredictRequest):
     server = Server.instance()
     runner = server.get_runner(name)
     if not runner:
-        raise HTTPException(
-            status_code=404, detail="model not found or not loaded"
-        )
+        raise HTTPException(status_code=404, detail="model not found or not loaded")
     out = await runner.predict(
         {"inputs": req.inputs, "outputs": req.outputs}, req.timeout_ms
     )

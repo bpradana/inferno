@@ -1,5 +1,7 @@
 from __future__ import annotations
-import base64, numpy as np, torch
+import base64
+import numpy as np
+import torch
 from typing import Dict, Any
 from pydantic import BaseModel
 

@@ -1,5 +1,5 @@
 from __future__ import annotations
-import logging, torch, asyncio
+import logging
 from typing import Dict, Tuple
 from app.config import settings
 from app.repo import ModelRepository
