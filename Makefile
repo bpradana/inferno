@@ -9,15 +9,16 @@ install: ## Install inferno package in editable mode
 	pip install -e .
 
 test: ## Run the unit test suite
-	PYTHONPATH=. pytest
+	mkdir -p reports
+	PYTHONPATH=. pytest --junitxml=reports/junit.xml
 
 serve: ## Launch the API locally with uvicorn
 	uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
 
-lint: ## lint the code using ruff
+lint: ## Lint the code using ruff
 	ruff format
 
-check: ## format the code using ruff
+check: ## Format the code using ruff
 	ruff format --check
 
 dev: ## Start the development server
