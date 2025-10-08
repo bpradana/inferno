@@ -10,7 +10,5 @@ class ToyModel(nn.Module):
         return {"probs": self.linear(tokens)}
 
 
-def load_model(device="cpu"):
-    model = ToyModel().to(device)
-    model.eval()
-    return model
+def load_model(*, device: str):
+    return ToyModel().to(device)
