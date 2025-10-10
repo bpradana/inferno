@@ -215,6 +215,29 @@ For end-to-end deployment patterns—including Docker builds, Gunicorn process m
 - Use the provided health endpoints (`/health/live`, `/health/ready`) for liveness/readiness checks.
 - Scrape `/metrics` and stream JSON logs to integrate with your monitoring stack.
 
+## Load Testing
+Install [Locust](https://docs.locust.io/) (`pip install locust`) and use `scripts/load_test.py` as the Locust file to stress the prediction endpoint.
+
+```bash
+locust -f scripts/load_test.py \
+  --headless \
+  -u 50 \
+  -r 10 \
+  --run-time 2m \
+  --host http://127.0.0.1:8000 \
+  --model-name torchscript \
+  --load-model \
+  --model-version 2 \
+  --warmup 5 \
+  --verify-response
+```
+
+Script-specific options:
+- `--payload-file` points to a JSON file if you need a custom request body (defaults to the sample model payload under `models/`).
+- `--request-timeout` overrides the per-request timeout (seconds).
+- `--model-name`, `--model-version`, `--load-model`, and `--warmup` mirror the standalone script behaviour for staging models before traffic.
+- `--verify-response` asserts that the server returns at least one output tensor per request.
+
 ## Development Workflow
 1. Create a virtual environment (`python -m venv .venv && source .venv/bin/activate`).
 2. Install dependencies (`pip install -e .[dev]` if you maintain an optional dev extra).

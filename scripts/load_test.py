@@ -3,8 +3,8 @@
 
 from __future__ import annotations
 
-import copy
 import json
+import random
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -13,19 +13,11 @@ from urllib.request import Request, urlopen
 
 from locust import HttpUser, between, events, task
 
-DEFAULT_PAYLOAD: dict[str, Any] = {
+DEFAULT_PAYLOAD_SHAPES: dict[str, Any] = {
     "inputs": {
-        # Use feature-only shapes; the runtime stacks requests to add the batch dim.
-        "user_features": {
-            "dtype": "float32",
-            "shape": [1, 128],
-            "data": [[0.1] * 128],
-        },
-        "item_features": {
-            "dtype": "float32",
-            "shape": [1, 256],
-            "data": [[0.05] * 256],
-        },
+        # Define the expected shapes; the runtime stacks requests to add the batch dim.
+        "user_features": {"dtype": "float32", "shape": [1, 128]},
+        "item_features": {"dtype": "float32", "shape": [1, 256]},
     },
     "outputs": ["scores"],
 }
@@ -48,9 +40,23 @@ class TestConfig:
 CONFIG = TestConfig()
 
 
-def load_payload(path: Path | None) -> dict[str, Any]:
-    if path is None:
-        return copy.deepcopy(DEFAULT_PAYLOAD)
+def random_vector(length: int) -> list[float]:
+    # Generate floats in [0, 1); sufficient for load testing variability.
+    return [random.random() for _ in range(length)]
+
+
+def random_payload() -> dict[str, Any]:
+    inputs: dict[str, Any] = {}
+    for name, meta in DEFAULT_PAYLOAD_SHAPES["inputs"].items():
+        inputs[name] = {
+            "dtype": meta["dtype"],
+            "shape": list(meta["shape"]),
+            "data": [random_vector(meta["shape"][1])],
+        }
+    return {"inputs": inputs, "outputs": list(DEFAULT_PAYLOAD_SHAPES["outputs"])}
+
+
+def load_payload(path: Path) -> dict[str, Any]:
     try:
         with path.open("r", encoding="utf-8") as handle:
             return json.load(handle)
@@ -67,6 +73,12 @@ def serialize_payload(payload: dict[str, Any]) -> bytes:
         )
     except (TypeError, ValueError) as exc:
         raise SystemExit(f"payload is not JSON serializable: {exc}") from exc
+
+
+def next_payload_bytes() -> bytes:
+    if CONFIG.payload_path is None:
+        return serialize_payload(random_payload())
+    return CONFIG.payload_bytes
 
 
 def post_json(url: str, body: bytes, timeout: float) -> tuple[int | None, str | None]:
@@ -135,8 +147,9 @@ def _(environment, **_kwargs) -> None:
     CONFIG.timeout = options.request_timeout
     CONFIG.payload_path = options.payload_file
 
-    payload = load_payload(CONFIG.payload_path)
-    CONFIG.payload_bytes = serialize_payload(payload)
+    if CONFIG.payload_path is not None:
+        payload = load_payload(CONFIG.payload_path)
+        CONFIG.payload_bytes = serialize_payload(payload)
 
 
 @events.test_start.add_listener
@@ -171,9 +184,8 @@ def _(environment, **_kwargs) -> None:
     if CONFIG.warmup:
         print(f"[locust] Running {CONFIG.warmup} warmup request(s)...")
         for idx in range(1, CONFIG.warmup + 1):
-            status, detail = post_json(
-                predict_url, CONFIG.payload_bytes, CONFIG.timeout
-            )
+            body = next_payload_bytes()
+            status, detail = post_json(predict_url, body, CONFIG.timeout)
             marker = "ok" if status and 200 <= status < 300 else "fail"
             detail_text = "" if not detail else f" ({detail})"
             print(
@@ -190,9 +202,10 @@ class InfernoUser(HttpUser):
     @task
     def predict(self) -> None:
         path = f"/v1/models/{CONFIG.model_name}:predict"
+        body = next_payload_bytes()
         with self.client.post(
             path,
-            data=CONFIG.payload_bytes,
+            data=body,
             headers=JSON_HEADERS,
             timeout=CONFIG.timeout,
             name="/v1/models:predict",

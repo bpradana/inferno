@@ -30,7 +30,7 @@ class SessionRankingModel(nn.Module):
     ) -> Dict[str, Tensor]:
         user_repr = torch.relu(self.user_proj(user_features))
         item_repr = torch.relu(self.item_proj(item_features))
-        combined = torch.cat((user_repr, item_repr), dim=1)
+        combined = torch.cat((user_repr, item_repr), dim=2)
         hidden = torch.relu(self.interaction(combined))
         hidden = self.dropout(hidden)
         logits = self.output(hidden)
