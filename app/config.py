@@ -28,6 +28,7 @@ class Settings(BaseSettings):
         state_reconcile_interval_s: Interval in seconds between reconciliation
             cycles.
     """
+
     device: str = "auto"  # cpu|cuda|auto
     repo_root: str = "models"  # model repository root
     preload: bool = True  # preload on startup

@@ -26,6 +26,7 @@ class Server:
         state_store: Persistence layer for active and loaded state tracking.
         _reconcile_task: Background task handle when reconciliation is enabled.
     """
+
     _inst = None
 
     @classmethod

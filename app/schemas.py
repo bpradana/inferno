@@ -87,6 +87,7 @@ class TensorIn(BaseModel):
         data: Nested JSON-native list representation of the tensor.
         base64: Base64-encoded raw tensor bytes.
     """
+
     dtype: str
     shape: List[int]
     data: Optional[Any] = None
@@ -142,6 +143,7 @@ class PredictRequest(BaseModel):
         outputs: Optional list of desired output tensor names.
         timeout_ms: Optional client-provided prediction timeout in milliseconds.
     """
+
     inputs: Dict[str, TensorIn]
     outputs: Optional[List[str]] = None
     timeout_ms: Optional[int] = Field(default=2000)
@@ -190,6 +192,7 @@ class PredictResponse(BaseModel):
     Attributes:
         outputs: Mapping of output names to serialized tensors.
     """
+
     outputs: Dict[str, dict]
 
 
@@ -200,6 +203,7 @@ class LoadModelRequest(BaseModel):
         name: Model identifier to load.
         version: Version number to activate and load.
     """
+
     name: str
     version: int
 
@@ -225,6 +229,7 @@ class UnloadModelRequest(BaseModel):
         name: Model identifier to unload.
         version: Version number to remove.
     """
+
     name: str
     version: int
 

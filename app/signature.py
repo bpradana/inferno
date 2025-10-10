@@ -18,6 +18,7 @@ class TensorDecl(BaseModel):
         shape: Expected tensor dimensions or symbolic placeholders.
         optional: Indicates whether the tensor may be omitted.
     """
+
     name: str
     dtype: DType
     shape: List[str | int]  # allow keywords like 'batch' and '*' for dynamic
@@ -31,6 +32,7 @@ class Signature(BaseModel):
         inputs: Tensors required as model inputs.
         outputs: Tensors emitted by the model.
     """
+
     inputs: List[TensorDecl]
     outputs: List[TensorDecl]
 
@@ -42,6 +44,7 @@ class BatchingCfg(BaseModel):
         max_batch_size: Upper bound on the number of items per batch.
         max_batch_latency_ms: Maximum wait time before forcing a flush.
     """
+
     max_batch_size: int = 32
     max_batch_latency_ms: int = 8
 
@@ -52,6 +55,7 @@ class ConcurrencyCfg(BaseModel):
     Attributes:
         max_concurrency: Maximum number of in-flight requests.
     """
+
     max_concurrency: int = 4
 
 
@@ -68,6 +72,7 @@ class ModelConfig(BaseModel):
         concurrency: Concurrency configuration parameters.
         codecs: Optional overrides for tensor encoding defaults.
     """
+
     name: str
     version: int
     format: Literal["torchscript", "python"] = "torchscript"

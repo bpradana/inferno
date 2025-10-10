@@ -15,7 +15,12 @@ from app.server import Server
 def integration_env(tmp_path):
     repo_root = tmp_path / "models"
     source_models = Path(__file__).resolve().parents[1] / "models"
-    shutil.copytree(source_models, repo_root, dirs_exist_ok=False, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(
+        source_models,
+        repo_root,
+        dirs_exist_ok=False,
+        ignore=shutil.ignore_patterns("__pycache__"),
+    )
 
     original_repo_root = settings.repo_root
     original_preload = settings.preload
@@ -78,10 +83,14 @@ def test_model_lifecycle_load_infer_unload(integration_client):
     assert models[model_name]["is_active_loaded"] is False
 
     payload = _predict_payload()
-    missing_runner = integration_client.post(f"/v1/models/{model_name}:predict", json=payload)
+    missing_runner = integration_client.post(
+        f"/v1/models/{model_name}:predict", json=payload
+    )
     assert missing_runner.status_code == 404
 
-    loaded_v1 = integration_client.post("/v1/models:load", json={"name": model_name, "version": 1})
+    loaded_v1 = integration_client.post(
+        "/v1/models:load", json={"name": model_name, "version": 1}
+    )
     assert loaded_v1.status_code == 200
     assert loaded_v1.json() == {"loaded": True}
     server = Server.instance()
@@ -102,7 +111,9 @@ def test_model_lifecycle_load_infer_unload(integration_client):
     assert isinstance(outputs_v1["probs"]["data"], list)
     assert isinstance(outputs_v1["total"]["data"], list)
 
-    loaded_v2 = integration_client.post("/v1/models:load", json={"name": model_name, "version": 2})
+    loaded_v2 = integration_client.post(
+        "/v1/models:load", json={"name": model_name, "version": 2}
+    )
     assert loaded_v2.status_code == 200
     assert loaded_v2.json() == {"loaded": True}
     server = Server.instance()
@@ -129,7 +140,9 @@ def test_model_lifecycle_load_infer_unload(integration_client):
     assert explicit_v1_runner is not None
     assert active_runner is server.get_runner(model_name, 2)
 
-    unloaded_v1 = integration_client.post("/v1/models:unload", json={"name": model_name, "version": 1})
+    unloaded_v1 = integration_client.post(
+        "/v1/models:unload", json={"name": model_name, "version": 1}
+    )
     assert unloaded_v1.status_code == 200
     assert unloaded_v1.json() == {"unloaded": True}
     server = Server.instance()
@@ -142,7 +155,9 @@ def test_model_lifecycle_load_infer_unload(integration_client):
     assert models[model_name]["loaded_versions"] == [2]
     assert models[model_name]["is_active_loaded"] is True
 
-    unloaded_v2 = integration_client.post("/v1/models:unload", json={"name": model_name, "version": 2})
+    unloaded_v2 = integration_client.post(
+        "/v1/models:unload", json={"name": model_name, "version": 2}
+    )
     assert unloaded_v2.status_code == 200
     assert unloaded_v2.json() == {"unloaded": True}
     server = Server.instance()
@@ -154,5 +169,7 @@ def test_model_lifecycle_load_infer_unload(integration_client):
     assert models[model_name]["loaded_versions"] == []
     assert models[model_name]["is_active_loaded"] is False
 
-    missing_again = integration_client.post(f"/v1/models/{model_name}:predict", json=payload)
+    missing_again = integration_client.post(
+        f"/v1/models/{model_name}:predict", json=payload
+    )
     assert missing_again.status_code == 404

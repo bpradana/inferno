@@ -31,6 +31,7 @@ class AsyncBatcher:
             must return a list of outputs with the same length and order as the
             inbound batch.
     """
+
     def __init__(
         self,
         max_batch_size: int,

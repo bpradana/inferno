@@ -3,8 +3,6 @@ from __future__ import annotations
 import asyncio
 from types import SimpleNamespace
 
-import pytest
-
 from app import server as server_module
 from app.config import settings
 
@@ -28,7 +26,9 @@ class FakeLoadedModel(SimpleNamespace):
 class FakeRepo:
     last_created: "FakeRepo | None" = None
 
-    def __init__(self, root: str, device: str, state_store):  # pragma: no cover - constructor wiring
+    def __init__(
+        self, root: str, device: str, state_store
+    ):  # pragma: no cover - constructor wiring
         self.root = root
         self.device = device
         self.state_store = state_store
@@ -55,10 +55,14 @@ class FakeRepo:
     def drop_local(self, name: str, version: int) -> None:
         self.dropped.append((name, version))
 
-    def load(self, name: str, version: int) -> None:  # pragma: no cover - unused in assertions
+    def load(
+        self, name: str, version: int
+    ) -> None:  # pragma: no cover - unused in assertions
         self.loaded_models.setdefault((name, version), FakeLoadedModel(name, version))
 
-    def unload(self, name: str, version: int) -> None:  # pragma: no cover - unused in assertions
+    def unload(
+        self, name: str, version: int
+    ) -> None:  # pragma: no cover - unused in assertions
         self.loaded_models.pop((name, version), None)
 
 
@@ -81,7 +85,9 @@ class DummyRunner:
     async def stop(self) -> None:
         self.stopped = True
 
-    async def predict(self, payload: dict[str, object], timeout_ms: int | None):  # pragma: no cover - helper
+    async def predict(
+        self, payload: dict[str, object], timeout_ms: int | None
+    ):  # pragma: no cover - helper
         self.predict_calls.append((payload, timeout_ms))
         return payload
 

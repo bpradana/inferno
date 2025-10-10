@@ -208,7 +208,8 @@ class ModelRunner:
             for want, single_inputs in zip(wants, per_request):
                 outputs = self._forward(single_inputs)
                 encoded = {
-                    k: encode_tensor(v, codec=self.default_codec) for k, v in outputs.items()
+                    k: encode_tensor(v, codec=self.default_codec)
+                    for k, v in outputs.items()
                 }
                 if want:
                     encoded = {k: v for k, v in encoded.items() if k in want}
