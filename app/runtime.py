@@ -3,7 +3,7 @@ import time
 import asyncio
 import logging
 import torch
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from app.repo import ModelRepository, LoadedModel
 from app.signature import ModelConfig
 from app.tensor_codec import decode_tensor, encode_tensor
@@ -46,29 +46,32 @@ class ModelRunner:
 
     def _collate(self, items: List[Dict[str, Any]]):
         # items: list of {"inputs": {...}, "want": [...]} per request
-        names = [t.name for t in self.cfg.signature.inputs]
-        decoded = {n: [] for n in names}
-        wants = []
+        per_request: List[Dict[str, torch.Tensor]] = []
+        wants: List[Optional[List[str]]] = []
         for it in items:
-            x = it["inputs"]
-            for n in names:
-                if n in x:
-                    decoded[n].append(
-                        decode_tensor(x[n], default_codec=self.default_codec)
-                    )
-                else:
-                    decoded[n].append(None)
+            decoded: Dict[str, torch.Tensor] = {}
+            payload_inputs = it["inputs"]
+            for name, payload in payload_inputs.items():
+                decoded[name] = decode_tensor(payload, default_codec=self.default_codec)
+            per_request.append(decoded)
             wants.append(it.get("outputs"))
-        # stack where possible, leave None for optional
-        batch = {}
-        for n, lst in decoded.items():
-            vals = [v for v in lst if v is not None]
-            if len(vals) == len(lst):
-                batch[n] = torch.stack(vals, dim=0)
-            else:
-                # ragged: place list
-                batch[n] = vals
-        return batch, wants
+        return per_request, wants
+
+    def _try_stack(self, per_request: List[Dict[str, torch.Tensor]]):
+        if not per_request:
+            return {}
+        batched: Dict[str, torch.Tensor] = {}
+        first_keys = set(per_request[0].keys())
+        for req in per_request[1:]:
+            if set(req.keys()) != first_keys:
+                return None
+        for name in first_keys:
+            values = [req[name] for req in per_request]
+            try:
+                batched[name] = torch.stack(values, dim=0)
+            except Exception:
+                return None
+        return batched
 
     def _split(self, outputs: Dict[str, torch.Tensor]) -> List[Dict[str, Any]]:
         # assume first dim is batch
@@ -107,21 +110,36 @@ class ModelRunner:
         route = "predict"
         INFER_REQUESTS.labels(model_name, route).inc(len(items))
         start = time.perf_counter()
-        batch_inputs, wants = self._collate(items)
+        per_request, wants = self._collate(items)
         INFER_BATCH_SIZE.labels(model_name).observe(len(items))
         try:
-            outputs = self._forward(batch_inputs)
+            batch_inputs = self._try_stack(per_request)
+            if batch_inputs is not None:
+                outputs = self._forward(batch_inputs)
+                took = time.perf_counter() - start
+                INFER_LATENCY.labels(model_name).observe(took)
+                per = self._split(outputs)
+                final = []
+                for want, single in zip(wants, per):
+                    if want:
+                        final.append({k: v for k, v in single.items() if k in want})
+                    else:
+                        final.append(single)
+                return final
+
+            # Fallback: execute requests individually when inputs cannot be stacked
+            results: List[Dict[str, Any]] = []
+            for want, single_inputs in zip(wants, per_request):
+                outputs = self._forward(single_inputs)
+                encoded = {
+                    k: encode_tensor(v, codec=self.default_codec) for k, v in outputs.items()
+                }
+                if want:
+                    encoded = {k: v for k, v in encoded.items() if k in want}
+                results.append(encoded)
             took = time.perf_counter() - start
             INFER_LATENCY.labels(model_name).observe(took)
-            per = self._split(outputs)
-            # respect requested outputs
-            final = []
-            for want, single in zip(wants, per):
-                if want:
-                    final.append({k: v for k, v in single.items() if k in want})
-                else:
-                    final.append(single)
-            return final
+            return results
         except Exception as e:
             INFER_EXCEPTIONS.labels(model_name, route, e.__class__.__name__).inc()
             raise
