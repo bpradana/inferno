@@ -1,5 +1,9 @@
 # Inferno
 
+<p align="center">
+    <img src="./docs/assets/logo.png" alt="Inferno Logo">
+</p>
+
 Inferno is a lightweight inference server that hosts multiple machine learning models with dynamic batching, configurable concurrency, and structured observability. It is designed for production deployments where predictable input validation, consistent error handling, and clear operational controls are critical.
 
 ## Features
