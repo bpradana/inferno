@@ -1,0 +1,28 @@
+name: session_ranker
+version: 1
+format: torchscript
+signature:
+  inputs:
+  - name: user_features
+    dtype: float32
+    shape:
+    - batch
+    - 128
+  - name: item_features
+    dtype: float32
+    shape:
+    - batch
+    - 256
+  outputs:
+  - name: scores
+    dtype: float32
+    shape:
+    - batch
+    - 50
+batching:
+  max_batch_size: 32
+  max_batch_latency_ms: 8
+concurrency:
+  max_concurrency: 4
+codecs:
+  default: json
