@@ -8,9 +8,15 @@ help: ## List available make targets
 install: ## Install inferno package in editable mode
 	pip install -e .
 
-test: ## Run the unit test suite
+test: ## Run the unit test suite with coverage reports
 	mkdir -p reports
-	PYTHONPATH=. pytest --junitxml=reports/junit.xml
+	rm -rf reports/coverage_html
+	PYTHONPATH=. pytest \
+	  --junitxml=reports/junit.xml \
+	  --cov=app \
+	  --cov-report=term-missing \
+	  --cov-report=xml:reports/coverage.xml \
+	  --cov-report=html:reports/coverage_html
 
 serve: ## Launch the API locally with uvicorn
 	uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
