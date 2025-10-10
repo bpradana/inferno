@@ -18,7 +18,14 @@ log = logging.getLogger("server")
 
 
 class Server:
-    """Singleton service coordinator responsible for model runners."""
+    """Singleton service coordinator responsible for model runners.
+
+    Attributes:
+        repo: Model repository used to manage configurations and artifacts.
+        runners: Mapping of ``(name, version)`` pairs to active runners.
+        state_store: Persistence layer for active and loaded state tracking.
+        _reconcile_task: Background task handle when reconciliation is enabled.
+    """
     _inst = None
 
     @classmethod
@@ -44,7 +51,11 @@ class Server:
         self._reconcile_task: asyncio.Task | None = None
 
     async def start(self) -> None:
-        """Start the repository runners and background reconciliation."""
+        """Start the repository runners and background reconciliation.
+
+        Returns:
+            None.
+        """
         self.repo.discover()
         if settings.preload:
             for name, version in list(self.repo.active.items()):
@@ -57,7 +68,11 @@ class Server:
             self._reconcile_task = asyncio.create_task(self._reconcile_loop())
 
     async def stop(self) -> None:
-        """Gracefully stop reconciliation and all registered runners."""
+        """Gracefully stop reconciliation and all registered runners.
+
+        Returns:
+            None.
+        """
         if self._reconcile_task:
             self._reconcile_task.cancel()
             with suppress(asyncio.CancelledError):
@@ -119,11 +134,19 @@ class Server:
         return InMemoryStateStore()
 
     def _should_run_reconciler(self) -> bool:
-        """Return ``True`` when the background reconciler should be active."""
+        """Return ``True`` when the background reconciler should be active.
+
+        Returns:
+            Boolean indicating whether reconciliation is enabled via settings.
+        """
         return bool(settings.redis_url) and settings.state_reconcile_enabled
 
     async def _reconcile_loop(self):
-        """Continuously reconcile the local runner state with external storage."""
+        """Continuously reconcile the local runner state with external storage.
+
+        Returns:
+            None.
+        """
         interval = max(0.5, float(settings.state_reconcile_interval_s))
         while True:
             try:
@@ -135,7 +158,11 @@ class Server:
             await asyncio.sleep(interval)
 
     async def _reconcile_once(self):
-        """Perform a single reconciliation pass of runners against desired state."""
+        """Perform a single reconciliation pass of runners against desired state.
+
+        Returns:
+            None.
+        """
         desired = self.repo.list()
         active_map = self.repo.active
         for name, version in active_map.items():
