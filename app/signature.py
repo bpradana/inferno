@@ -1,3 +1,5 @@
+"""Model signature declarations shared between metadata and runtime validation."""
+
 from __future__ import annotations
 from pydantic import BaseModel, Field
 from typing import List, Literal, Dict, Any
@@ -8,6 +10,7 @@ DType = Literal[
 
 
 class TensorDecl(BaseModel):
+    """Describe an input or output tensor expected by a model."""
     name: str
     dtype: DType
     shape: List[str | int]  # allow keywords like 'batch' and '*' for dynamic
@@ -15,20 +18,24 @@ class TensorDecl(BaseModel):
 
 
 class Signature(BaseModel):
+    """Collection of tensor declarations defining a model interface."""
     inputs: List[TensorDecl]
     outputs: List[TensorDecl]
 
 
 class BatchingCfg(BaseModel):
+    """Configuration controlling request batching behavior."""
     max_batch_size: int = 32
     max_batch_latency_ms: int = 8
 
 
 class ConcurrencyCfg(BaseModel):
+    """Configuration governing concurrent request processing."""
     max_concurrency: int = 4
 
 
 class ModelConfig(BaseModel):
+    """Full model configuration as declared in ``model.yaml`` files."""
     name: str
     version: int
     format: Literal["torchscript", "python"] = "torchscript"

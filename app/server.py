@@ -1,3 +1,9 @@
+"""Application server coordination layer managing runners and state.
+
+The server encapsulates model repository management, runner lifecycle control,
+and state reconciliation with optional Redis-backed persistence.
+"""
+
 from __future__ import annotations
 import asyncio
 import logging
@@ -12,15 +18,18 @@ log = logging.getLogger("server")
 
 
 class Server:
+    """Singleton service coordinator responsible for model runners."""
     _inst = None
 
     @classmethod
     def instance(cls) -> "Server":
+        """Return the singleton server instance, creating it on first use."""
         if cls._inst is None:
             cls._inst = Server()
         return cls._inst
 
     def __init__(self):
+        """Initialize the server with repository and state store instances."""
         device = _device_for(settings.device)
         state_store = self._build_state_store()
         self.repo = ModelRepository(
@@ -30,7 +39,8 @@ class Server:
         self.state_store = state_store
         self._reconcile_task: asyncio.Task | None = None
 
-    async def start(self):
+    async def start(self) -> None:
+        """Start the repository runners and background reconciliation."""
         self.repo.discover()
         if settings.preload:
             for name, version in list(self.repo.active.items()):
@@ -42,7 +52,8 @@ class Server:
             await self._reconcile_once()
             self._reconcile_task = asyncio.create_task(self._reconcile_loop())
 
-    async def stop(self):
+    async def stop(self) -> None:
+        """Gracefully stop reconciliation and all registered runners."""
         if self._reconcile_task:
             self._reconcile_task.cancel()
             with suppress(asyncio.CancelledError):
@@ -52,6 +63,7 @@ class Server:
             await r.stop()
 
     def register_runner(self, name: str, version: int):
+        """Ensure a runner exists for the provided model version."""
         lm = self.repo.get(name, version)
         key = (name, version)
         if key in self.runners:
@@ -60,24 +72,29 @@ class Server:
         return True
 
     def unload_runner(self, name: str, version: int):
+        """Remove a runner from the server without changing repository state."""
         key = (name, version)
         if key in self.runners:
             del self.runners[key]
 
     def get_runner(self, name: str, version: int | None = None) -> ModelRunner | None:
+        """Fetch a runner for the requested model, defaulting to the active version."""
         if version is None:
             version = self.repo.active.get(name)
         return self.runners.get((name, version))
 
     def _build_state_store(self) -> ModelStateStore:
+        """Create an appropriate state store based on current settings."""
         if settings.redis_url:
             return RedisStateStore(settings.redis_url, settings.redis_prefix)
         return InMemoryStateStore()
 
     def _should_run_reconciler(self) -> bool:
+        """Return ``True`` when the background reconciler should be active."""
         return bool(settings.redis_url) and settings.state_reconcile_enabled
 
     async def _reconcile_loop(self):
+        """Continuously reconcile the local runner state with external storage."""
         interval = max(0.5, float(settings.state_reconcile_interval_s))
         while True:
             try:
@@ -89,6 +106,7 @@ class Server:
             await asyncio.sleep(interval)
 
     async def _reconcile_once(self):
+        """Perform a single reconciliation pass of runners against desired state."""
         desired = self.repo.list()
         active_map = self.repo.active
         for name, version in active_map.items():

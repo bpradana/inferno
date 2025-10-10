@@ -1,3 +1,9 @@
+"""Tensor encoding helpers for interchange between clients and PyTorch models.
+
+The helpers convert between JSON-friendly payloads used on the wire and native
+PyTorch tensors for internal consumption.
+"""
+
 from __future__ import annotations
 import base64
 import numpy as np
@@ -5,6 +11,7 @@ import torch
 from typing import Dict, Any
 from pydantic import BaseModel
 
+#: Mapping from dtype names to NumPy dtypes used when decoding payloads.
 DTYPE_MAP = {
     "float32": np.float32,
     "float64": np.float64,
@@ -15,6 +22,7 @@ DTYPE_MAP = {
     "uint8": np.uint8,
     "bool": np.bool_,
 }
+#: Mapping from dtype names to PyTorch dtypes used during encoding.
 TORCH_DTYPE = {
     "float32": torch.float32,
     "float64": torch.float64,
@@ -30,6 +38,13 @@ TORCH_DTYPE = {
 def decode_tensor(
     obj: Dict[str, Any] | BaseModel, default_codec: str | None = None
 ) -> torch.Tensor:
+    """Decode an API tensor payload into a ``torch.Tensor`` instance.
+
+    :param obj: Dictionary or Pydantic model describing the tensor payload.
+    :param default_codec: Codec name used to improve error messages when data is
+        missing.
+    :return: Tensor constructed from the serialized payload.
+    """
     if isinstance(obj, BaseModel):
         obj = obj.model_dump()
     dtype = obj["dtype"]
@@ -48,6 +63,14 @@ def decode_tensor(
 
 
 def encode_tensor(t: torch.Tensor, codec: str = "base64") -> Dict[str, Any]:
+    """Encode a tensor into a serializable payload understood by clients.
+
+    :param t: Tensor to encode. The tensor is first detached and moved to CPU.
+    :param codec: ``"base64"`` for binary encoding or ``"json"`` for nested
+        list representation.
+    :return: Dictionary containing dtype, shape, and encoded data.
+    :raises ValueError: When an unsupported codec is requested.
+    """
     t = t.detach().cpu().contiguous()
     arr = t.numpy()
     payload = {"dtype": str(arr.dtype), "shape": list(arr.shape)}

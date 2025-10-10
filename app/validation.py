@@ -1,3 +1,5 @@
+"""Request validation helpers comparing API payloads with model signatures."""
+
 from __future__ import annotations
 
 from typing import Dict, List
@@ -9,12 +11,14 @@ from app.signature import ModelConfig, TensorDecl
 
 
 def _collect_input_decls(signature: List[TensorDecl]) -> Dict[str, TensorDecl]:
+    """Normalize signature inputs into a dictionary keyed by tensor name."""
     return {decl.name: decl for decl in signature}
 
 
 def _validate_required_inputs(
     req: PredictRequest, decls: Dict[str, TensorDecl]
 ) -> None:
+    """Ensure non-optional inputs declared by the model are present."""
     missing = [
         name
         for name, decl in decls.items()
@@ -33,6 +37,7 @@ def _validate_required_inputs(
 def _validate_unexpected_inputs(
     req: PredictRequest, decls: Dict[str, TensorDecl]
 ) -> None:
+    """Check for request inputs that are not part of the signature."""
     unexpected = sorted(set(req.inputs) - set(decls))
     if unexpected:
         expected = ", ".join(sorted(decls))
@@ -45,6 +50,7 @@ def _validate_unexpected_inputs(
 
 
 def _validate_input_shapes(req: PredictRequest, decls: Dict[str, TensorDecl]) -> None:
+    """Verify tensor shapes and dtypes match the signature declarations."""
     messages: List[str] = []
     for name, tensor in req.inputs.items():
         decl = decls.get(name)
@@ -77,6 +83,7 @@ def _validate_input_shapes(req: PredictRequest, decls: Dict[str, TensorDecl]) ->
 
 
 def _validate_outputs(req: PredictRequest, cfg: ModelConfig) -> None:
+    """Ensure a request does not ask for outputs unknown to the signature."""
     if not req.outputs:
         return
     available = {decl.name for decl in cfg.signature.outputs}
@@ -95,6 +102,7 @@ def _validate_outputs(req: PredictRequest, cfg: ModelConfig) -> None:
 
 
 def validate_predict_request(req: PredictRequest, cfg: ModelConfig) -> None:
+    """Validate a prediction request against the model configuration."""
     decls = _collect_input_decls(cfg.signature.inputs)
     _validate_required_inputs(req, decls)
     _validate_unexpected_inputs(req, decls)

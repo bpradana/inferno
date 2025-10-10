@@ -44,14 +44,22 @@ Each tensor payload (`TensorIn`) obeys:
 
 **Responses**
 - `200 OK`
-  ```json
-  {
-    "outputs": {
-      "probs": {"dtype": "float32", "shape": [2, 4], "data": [[...], [...]]},
-      "total": {"dtype": "float32", "shape": [1, 4], "data": [[...]]}
+```json
+{
+  "outputs": {
+    "probs": {
+      "dtype": "float32",
+      "shape": [2, 4],
+      "data": [[0.25, 0.25, 0.25, 0.25], [0.4, 0.1, 0.3, 0.2]]
+    },
+    "total": {
+      "dtype": "float32",
+      "shape": [1, 4],
+      "data": [[0.65, 0.35, 0.55, 0.45]]
     }
   }
-  ```
+}
+```
 - `404 Not Found`: Runner unavailable (`{"detail": "model not found or not loaded"}`).
 - `422 Unprocessable Entity`: Validation failure with helpful detail string or list (e.g., `"Missing required input(s): tokens. Expected inputs: tokens"`).
 
@@ -105,8 +113,13 @@ Fetch metadata for a specific model. Triggers lazy load if the model has not bee
   "name": "toy",
   "version": 1,
   "signature": {
-    "inputs": [...],
-    "outputs": [...]
+    "inputs": [
+      {"name": "tokens", "dtype": "int64", "shape": ["batch", 128]},
+      {"name": "mask", "dtype": "bool", "shape": ["batch", 128], "optional": true}
+    ],
+    "outputs": [
+      {"name": "probs", "dtype": "float32", "shape": ["batch", 4]}
+    ]
   }
 }
 ```

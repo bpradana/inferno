@@ -1,3 +1,9 @@
+"""Structured logging utilities for the Inferno services.
+
+The module configures Python logging to emit JSON-formatted records that are
+friendly to log aggregation systems such as Elasticsearch or Loki.
+"""
+
 import logging
 import json
 import sys
@@ -5,7 +11,10 @@ import time
 
 
 class JsonFormatter(logging.Formatter):
-    def format(self, record):
+    """A formatter that renders log records as structured JSON payloads."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        """Render the provided ``LogRecord`` instance to a JSON string."""
         base = {
             "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(record.created)),
             "level": record.levelname,
@@ -17,7 +26,11 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(base, ensure_ascii=False)
 
 
-def configure_logging(level=logging.INFO):
+def configure_logging(level: int = logging.INFO) -> None:
+    """Configure the root logger with a JSON formatter on stdout.
+
+    :param level: Minimum logging level to emit. Defaults to ``logging.INFO``.
+    """
     h = logging.StreamHandler(sys.stdout)
     h.setFormatter(JsonFormatter())
     logging.basicConfig(level=level, handlers=[h])

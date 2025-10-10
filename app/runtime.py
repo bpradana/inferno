@@ -1,3 +1,10 @@
+"""Runtime model execution helpers and batching-aware runner implementation.
+
+The runtime orchestrates batching, tensor decoding/encoding, and metric
+collection around model invocations. It serves as the core execution path for
+both gRPC and HTTP inference requests.
+"""
+
 from __future__ import annotations
 import time
 import asyncio
@@ -19,13 +26,25 @@ log = logging.getLogger("runtime")
 
 
 def _device_for(device: str) -> str:
+    """Resolve a configured device string into a concrete backend.
+
+    :param device: Device name such as ``"cpu"``, ``"cuda"``, or ``"auto"``.
+    :return: Concrete device name supported by PyTorch.
+    """
     if device == "auto":
         return "cuda" if torch.cuda.is_available() else "cpu"
     return device
 
 
 class ModelRunner:
+    """Execute inference requests for a single model version.
+
+    Each runner owns a configurable :class:`AsyncBatcher` and enforces
+    concurrency limits, request validation, and response serialization.
+    """
+
     def __init__(self, repo: ModelRepository, cfg: ModelConfig, lm: LoadedModel):
+        """Construct a model runner bound to a repository and configuration."""
         self.repo = repo
         self.cfg = cfg
         self.lm = lm
@@ -38,13 +57,16 @@ class ModelRunner:
             self._handle_batch,
         )
 
-    async def start(self):
+    async def start(self) -> None:
+        """Start the internal batcher to begin accepting requests."""
         await self.batcher.start()
 
-    async def stop(self):
+    async def stop(self) -> None:
+        """Stop the internal batcher, waiting for any in-flight tasks."""
         await self.batcher.stop()
 
     def _collate(self, items: List[Dict[str, Any]]):
+        """Decode and collate individual payloads into per-request tensors."""
         # items: list of {"inputs": {...}, "want": [...]} per request
         per_request: List[Dict[str, torch.Tensor]] = []
         wants: List[Optional[List[str]]] = []
@@ -58,6 +80,7 @@ class ModelRunner:
         return per_request, wants
 
     def _try_stack(self, per_request: List[Dict[str, torch.Tensor]]):
+        """Attempt to stack per-request tensors into a batch tensor dict."""
         if not per_request:
             return {}
         batched: Dict[str, torch.Tensor] = {}
@@ -74,6 +97,7 @@ class ModelRunner:
         return batched
 
     def _split(self, outputs: Dict[str, torch.Tensor]) -> List[Dict[str, Any]]:
+        """Split batched outputs back into individual serialized payloads."""
         # assume first dim is batch
         n = next(iter(outputs.values())).shape[0]
         outs = []
@@ -86,6 +110,7 @@ class ModelRunner:
         return outs
 
     def _forward(self, batch_inputs: Dict[str, Any]) -> Dict[str, torch.Tensor]:
+        """Run the model forward pass and normalize the output format."""
         mdl = self.lm.obj
         with torch.inference_mode():
             if isinstance(batch_inputs, dict):
@@ -106,6 +131,7 @@ class ModelRunner:
         raise RuntimeError("Unsupported model output type")
 
     def _handle_batch(self, items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Process a batch of request payloads and emit encoded responses."""
         model_name = self.cfg.name
         route = "predict"
         INFER_REQUESTS.labels(model_name, route).inc(len(items))
@@ -145,6 +171,7 @@ class ModelRunner:
             raise
 
     async def predict(self, payload: Dict[str, Any], timeout_ms: int | None):
+        """Submit a prediction payload and await the encoded response."""
         async with self.sem:
             return await asyncio.wait_for(
                 self.batcher.submit(payload),

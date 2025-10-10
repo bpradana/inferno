@@ -1,3 +1,11 @@
+"""Model repository abstraction for discovering, loading, and tracking models.
+
+The repository class encapsulates file-system discovery, YAML configuration
+parsing, and lazy loading of model artifacts. It collaborates with
+:class:`~app.state.ModelStateStore` implementations to persist active and
+loaded model state across processes.
+"""
+
 from __future__ import annotations
 import yaml
 import importlib
@@ -15,19 +23,37 @@ log = logging.getLogger("repo")
 
 
 class LoadedModel:
+    """Container for a resolved model object and its configuration metadata."""
+
     def __init__(self, cfg: ModelConfig, obj, device: str):
+        """Initialize a loaded model descriptor.
+
+        :param cfg: Parsed configuration associated with the model version.
+        :param obj: Loaded model object (TorchScript module or Python callable).
+        :param device: Device name used to load the model.
+        """
         self.cfg = cfg
         self.obj = obj
         self.device = device
 
 
 class ModelRepository:
+    """Manage model discovery, loading, and lifecycle bookkeeping."""
+
     def __init__(
         self,
         root: str,
         device: str,
         state_store: ModelStateStore | None = None,
     ):
+        """Create a repository instance.
+
+        :param root: Root directory containing model subdirectories.
+        :param device: Default device name used when loading models.
+        :param state_store: Optional persistent state store for active and
+            loaded versions. Defaults to :class:`InMemoryStateStore` when not
+            provided.
+        """
         self.root = Path(root)
         self.device = device
         self.models: Dict[Tuple[str, int], LoadedModel] = {}
@@ -35,13 +61,25 @@ class ModelRepository:
 
     @property
     def active(self) -> Dict[str, int]:
+        """Return the mapping of model names to currently active versions."""
         return self.state_store.get_active()
 
     def _load_yaml(self, p: Path) -> ModelConfig:
+        """Load and validate a ``model.yaml`` file from disk."""
         data = yaml.safe_load(p.read_text())
         return ModelConfig.model_validate(data)
 
     def _load_obj(self, cfg: ModelConfig, base: Path):
+        """Instantiate a model object based on configuration settings.
+
+        TorchScript models are loaded directly; Python models are imported from
+        a referenced entrypoint that is resolved relative to the model
+        directory when needed.
+
+        :param cfg: Model configuration metadata.
+        :param base: Directory containing the model version data.
+        :return: Loaded model object ready for inference.
+        """
         if cfg.format == "torchscript":
             pt = base / "model.ts"
             if not pt.exists():
@@ -61,6 +99,7 @@ class ModelRepository:
             return obj
 
     def _import_entrypoint_module(self, mod_name: str, base: Path, cfg: ModelConfig):
+        """Import a Python module specified by the configuration entrypoint."""
         try:
             return importlib.import_module(mod_name)
         except ModuleNotFoundError as exc:
@@ -91,6 +130,7 @@ class ModelRepository:
             return module
 
     def discover(self):
+        """Inspect the repository root and ensure each model has an active version."""
         active_map = self.state_store.get_active()
         for name_dir in self.root.iterdir():
             if not name_dir.is_dir():
@@ -109,6 +149,11 @@ class ModelRepository:
                 self.state_store.set_active(name_dir.name, versions[0])
 
     def load(self, name: str, version: int):
+        """Load a model version into memory and mark it as active.
+
+        :param name: Model identifier.
+        :param version: Version number within the model directory.
+        """
         base = self.root / name / str(version)
         cfg = self._load_yaml(base / "model.yaml")
         obj = self._load_obj(cfg, base)
@@ -118,17 +163,20 @@ class ModelRepository:
         MODEL_LOADED.labels(name, str(version)).set(1)
 
     def unload(self, name: str, version: int):
+        """Remove a model version from the in-memory cache and state store."""
         if (name, version) in self.models:
             del self.models[(name, version)]
             MODEL_LOADED.labels(name, str(version)).set(0)
         self.state_store.remove_loaded(name, version)
 
     def drop_local(self, name: str, version: int):
+        """Remove a model from the in-memory cache without updating the store."""
         if (name, version) in self.models:
             del self.models[(name, version)]
             MODEL_LOADED.labels(name, str(version)).set(0)
 
     def get(self, name: str, version: int | None = None) -> LoadedModel:
+        """Fetch a loaded model, performing a lazy load when needed."""
         if version is None:
             version = self.active.get(name)
         key = (name, version)
@@ -137,6 +185,7 @@ class ModelRepository:
         return self.models[key]
 
     def list(self):
+        """Return a mapping of loaded versions keyed by model name."""
         loaded = self.state_store.get_loaded()
         if loaded:
             return loaded

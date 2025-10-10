@@ -1,3 +1,9 @@
+"""Request and response schemas used by the public inference API.
+
+The module encapsulates validation logic for tensor payloads and documents the
+shape, dtype, and codec expectations for inference requests.
+"""
+
 from __future__ import annotations
 
 import base64
@@ -36,6 +42,7 @@ def _validate_nested_list_shape(data: Any, shape: List[int], dim: int = 0) -> No
 
 
 def _ensure_base64_matches_shape(encoded: str, shape: List[int], dtype: str) -> None:
+    """Validate that a base64 payload length matches the declared tensor shape."""
     try:
         raw = base64.b64decode(encoded, validate=True)
     except binascii.Error as exc:
@@ -54,6 +61,13 @@ def _ensure_base64_matches_shape(encoded: str, shape: List[int], dtype: str) -> 
 
 
 class TensorIn(BaseModel):
+    """Tensor payload accepted by the inference API.
+
+    :param dtype: NumPy dtype name describing the element type.
+    :param shape: Tensor dimensions; empty list denotes a scalar.
+    :param data: Nested JSON-native list representation of the tensor.
+    :param base64: Base64-encoded raw tensor bytes.
+    """
     dtype: str
     shape: List[int]
     data: Optional[Any] = None
@@ -102,6 +116,7 @@ class TensorIn(BaseModel):
 
 
 class PredictRequest(BaseModel):
+    """Request envelope for the ``predict`` RPC."""
     inputs: Dict[str, TensorIn]
     outputs: Optional[List[str]] = None
     timeout_ms: Optional[int] = Field(default=2000)
@@ -145,10 +160,12 @@ class PredictRequest(BaseModel):
 
 
 class PredictResponse(BaseModel):
+    """Response envelope returned by the ``predict`` RPC."""
     outputs: Dict[str, dict]
 
 
 class LoadModelRequest(BaseModel):
+    """Request body for instructing the server to load a model version."""
     name: str
     version: int
 
@@ -168,6 +185,7 @@ class LoadModelRequest(BaseModel):
 
 
 class UnloadModelRequest(BaseModel):
+    """Request body for unloading an existing model version."""
     name: str
     version: int
 
