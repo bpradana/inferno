@@ -23,8 +23,11 @@ configure_logging()
 async def lifespan(app: FastAPI):
     """Start and stop the singleton server around application lifespan.
 
-    :param app: FastAPI application instance requesting lifecycle management.
-    :raises Exception: Propagates exceptions raised during startup or shutdown.
+    Args:
+        app: FastAPI application instance requesting lifecycle management.
+
+    Raises:
+        Exception: Propagates exceptions raised during startup or shutdown.
     """
     started = False
     server = Server.instance()
@@ -50,7 +53,8 @@ def create_app() -> FastAPI:
     The function wires up routers, configures the health endpoints, and binds
     the lifespan context manager that ensures the server boots correctly.
 
-    :return: Ready-to-serve FastAPI application.
+    Returns:
+        Ready-to-serve FastAPI application.
     """
     application = FastAPI(
         title="PyTorch Model Server", version="2.0.0", lifespan=lifespan

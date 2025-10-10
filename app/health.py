@@ -14,8 +14,9 @@ router = APIRouter(prefix="/health")
 def live() -> dict[str, str]:
     """Return a simple liveness indicator.
 
-    :return: Dictionary with a constant ``"ok"`` status used to signal the
-        process is running.
+    Returns:
+        Dictionary with a constant ``"ok"`` status used to signal the process
+        is running.
     """
     return {"status": "ok"}
 
@@ -24,7 +25,8 @@ def live() -> dict[str, str]:
 def ready() -> dict[str, bool]:
     """Report readiness derived from the global ``READY`` gauge.
 
-    :return: Dictionary containing the readiness boolean based on background
+    Returns:
+        Dictionary containing the readiness boolean based on background
         initialization and shutdown events.
     """
     return {"ready": bool(READY._value.get())}

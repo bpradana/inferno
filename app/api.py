@@ -29,11 +29,16 @@ async def predict(name: str, req: PredictRequest) -> PredictResponse:
     is forwarded to the runtime. A ``404`` is returned when the model is not
     known or not currently loaded.
 
-    :param name: Logical model name that maps to a repository entry.
-    :param req: Fully validated prediction request payload.
-    :raises HTTPException: Raised with status ``404`` when no runner is
-        registered or ``422`` when the payload fails validation.
-    :return: Serialized tensor outputs keyed by output names.
+    Args:
+        name: Logical model name that maps to a repository entry.
+        req: Fully validated prediction request payload.
+
+    Raises:
+        HTTPException: Raised with status ``404`` when no runner is registered
+            or ``422`` when the payload fails validation.
+
+    Returns:
+        Serialized tensor outputs keyed by output names.
     """
     server = Server.instance()
     runner = server.get_runner(name)
@@ -50,8 +55,9 @@ async def predict(name: str, req: PredictRequest) -> PredictResponse:
 def list_models() -> dict:
     """List all known models along with their active and loaded versions.
 
-    :return: Mapping with one entry per model describing versions and load
-        state. The shape matches ``{"models": {name: {...}}}``.
+    Returns:
+        Mapping with one entry per model describing versions and load state.
+        The shape matches ``{"models": {name: {...}}}``.
     """
     s = Server.instance()
     active_map = dict(s.repo.active)
@@ -80,8 +86,11 @@ def model_info(name: str) -> dict:
     Fetching model info will trigger a lazy load of the model's configuration
     if it is not already present in memory.
 
-    :param name: Model identifier within the repository.
-    :return: Model name, version, and declared signature.
+    Args:
+        name: Model identifier within the repository.
+
+    Returns:
+        Model name, version, and declared signature.
     """
     s = Server.instance()
     lm = s.repo.get(name)  # lazy load
@@ -96,10 +105,15 @@ def model_info(name: str) -> dict:
 def active_model_version(name: str) -> dict:
     """Report the active version of a model together with load state.
 
-    :param name: Model identifier within the repository.
-    :raises HTTPException: Raised with status ``404`` if no active version is
-        recorded in the persistent state store.
-    :return: Active version metadata including whether the revision is loaded.
+    Args:
+        name: Model identifier within the repository.
+
+    Raises:
+        HTTPException: Raised with status ``404`` if no active version is
+            recorded in the persistent state store.
+
+    Returns:
+        Active version metadata including whether the revision is loaded.
     """
     s = Server.instance()
     version = s.repo.active.get(name)
@@ -119,8 +133,11 @@ def active_model_version(name: str) -> dict:
 async def load_model(req: LoadModelRequest) -> dict:
     """Load a model version and start its runner if necessary.
 
-    :param req: Model name and version pair to activate.
-    :return: Confirmation payload indicating the load was triggered.
+    Args:
+        req: Model name and version pair to activate.
+
+    Returns:
+        Confirmation payload indicating the load was triggered.
     """
     s = Server.instance()
     s.repo.load(req.name, req.version)
@@ -135,8 +152,11 @@ async def load_model(req: LoadModelRequest) -> dict:
 async def unload_model(req: UnloadModelRequest) -> dict:
     """Unload a model version and tear down the associated runner.
 
-    :param req: Model name and version pair to unload.
-    :return: Confirmation payload indicating the unload was triggered.
+    Args:
+        req: Model name and version pair to unload.
+
+    Returns:
+        Confirmation payload indicating the unload was triggered.
     """
     s = Server.instance()
     runner = s.get_runner(req.name, req.version)

@@ -23,7 +23,11 @@ class Server:
 
     @classmethod
     def instance(cls) -> "Server":
-        """Return the singleton server instance, creating it on first use."""
+        """Return the singleton server instance, creating it on first use.
+
+        Returns:
+            Singleton ``Server`` instance.
+        """
         if cls._inst is None:
             cls._inst = Server()
         return cls._inst
@@ -63,7 +67,15 @@ class Server:
             await r.stop()
 
     def register_runner(self, name: str, version: int):
-        """Ensure a runner exists for the provided model version."""
+        """Ensure a runner exists for the provided model version.
+
+        Args:
+            name: Model identifier.
+            version: Version number to register.
+
+        Returns:
+            ``True`` if a new runner was created, ``False`` if one already existed.
+        """
         lm = self.repo.get(name, version)
         key = (name, version)
         if key in self.runners:
@@ -72,19 +84,36 @@ class Server:
         return True
 
     def unload_runner(self, name: str, version: int):
-        """Remove a runner from the server without changing repository state."""
+        """Remove a runner from the server without changing repository state.
+
+        Args:
+            name: Model identifier.
+            version: Version number associated with the runner to remove.
+        """
         key = (name, version)
         if key in self.runners:
             del self.runners[key]
 
     def get_runner(self, name: str, version: int | None = None) -> ModelRunner | None:
-        """Fetch a runner for the requested model, defaulting to the active version."""
+        """Fetch a runner for the requested model, defaulting to the active version.
+
+        Args:
+            name: Model identifier.
+            version: Specific version desired; defaults to the active version.
+
+        Returns:
+            ``ModelRunner`` instance or ``None`` if not available.
+        """
         if version is None:
             version = self.repo.active.get(name)
         return self.runners.get((name, version))
 
     def _build_state_store(self) -> ModelStateStore:
-        """Create an appropriate state store based on current settings."""
+        """Create an appropriate state store based on current settings.
+
+        Returns:
+            ``ModelStateStore`` implementation selected from configuration.
+        """
         if settings.redis_url:
             return RedisStateStore(settings.redis_url, settings.redis_prefix)
         return InMemoryStateStore()

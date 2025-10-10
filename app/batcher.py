@@ -23,12 +23,13 @@ class AsyncBatcher:
     and per-item futures. ``submit`` returns once the handler has produced a
     response for the corresponding input item.
 
-    :param max_batch_size: Upper bound on how many items are processed at once.
-    :param max_latency_ms: Maximum time an item may wait in the queue before a
-        flush is triggered, expressed in milliseconds.
-    :param handler: Callable invoked with a list of input payloads. The handler
-        must return a list of outputs with the same length and order as the
-        inbound batch.
+    Args:
+        max_batch_size: Upper bound on how many items are processed at once.
+        max_latency_ms: Maximum time an item may wait in the queue before a
+            flush is triggered, expressed in milliseconds.
+        handler: Callable invoked with a list of input payloads. The handler
+            must return a list of outputs with the same length and order as the
+            inbound batch.
     """
     def __init__(
         self,
@@ -95,8 +96,11 @@ class AsyncBatcher:
         immediately; otherwise the background task eventually performs the
         flush based on the latency budget.
 
-        :param item: Arbitrary payload accepted by the handler.
-        :return: Result produced by the handler for the specific item.
+        Args:
+            item: Arbitrary payload accepted by the handler.
+
+        Returns:
+            Result produced by the handler for the specific item.
         """
         loop = asyncio.get_running_loop()
         fut = loop.create_future()

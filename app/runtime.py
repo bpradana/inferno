@@ -28,8 +28,11 @@ log = logging.getLogger("runtime")
 def _device_for(device: str) -> str:
     """Resolve a configured device string into a concrete backend.
 
-    :param device: Device name such as ``"cpu"``, ``"cuda"``, or ``"auto"``.
-    :return: Concrete device name supported by PyTorch.
+    Args:
+        device: Device name such as ``"cpu"``, ``"cuda"``, or ``"auto"``.
+
+    Returns:
+        Concrete device name supported by PyTorch.
     """
     if device == "auto":
         return "cuda" if torch.cuda.is_available() else "cpu"
@@ -44,7 +47,13 @@ class ModelRunner:
     """
 
     def __init__(self, repo: ModelRepository, cfg: ModelConfig, lm: LoadedModel):
-        """Construct a model runner bound to a repository and configuration."""
+        """Construct a model runner bound to a repository and configuration.
+
+        Args:
+            repo: Model repository managing loaded artifacts and metadata.
+            cfg: Parsed model configuration for the runner.
+            lm: Loaded model descriptor containing the executable object.
+        """
         self.repo = repo
         self.cfg = cfg
         self.lm = lm
@@ -66,7 +75,14 @@ class ModelRunner:
         await self.batcher.stop()
 
     def _collate(self, items: List[Dict[str, Any]]):
-        """Decode and collate individual payloads into per-request tensors."""
+        """Decode and collate individual payloads into per-request tensors.
+
+        Args:
+            items: Sequence of request payloads containing encoded tensors.
+
+        Returns:
+            Tuple of decoded per-request tensors and optional output filters.
+        """
         # items: list of {"inputs": {...}, "want": [...]} per request
         per_request: List[Dict[str, torch.Tensor]] = []
         wants: List[Optional[List[str]]] = []
@@ -80,7 +96,14 @@ class ModelRunner:
         return per_request, wants
 
     def _try_stack(self, per_request: List[Dict[str, torch.Tensor]]):
-        """Attempt to stack per-request tensors into a batch tensor dict."""
+        """Attempt to stack per-request tensors into a batch tensor dict.
+
+        Args:
+            per_request: List of decoded tensor dictionaries per request.
+
+        Returns:
+            Dictionary of batched tensors or ``None`` when stacking fails.
+        """
         if not per_request:
             return {}
         batched: Dict[str, torch.Tensor] = {}
@@ -97,7 +120,14 @@ class ModelRunner:
         return batched
 
     def _split(self, outputs: Dict[str, torch.Tensor]) -> List[Dict[str, Any]]:
-        """Split batched outputs back into individual serialized payloads."""
+        """Split batched outputs back into individual serialized payloads.
+
+        Args:
+            outputs: Batched tensor dictionary produced by the model.
+
+        Returns:
+            List of serialized tensor payloads per request.
+        """
         # assume first dim is batch
         n = next(iter(outputs.values())).shape[0]
         outs = []
@@ -110,7 +140,17 @@ class ModelRunner:
         return outs
 
     def _forward(self, batch_inputs: Dict[str, Any]) -> Dict[str, torch.Tensor]:
-        """Run the model forward pass and normalize the output format."""
+        """Run the model forward pass and normalize the output format.
+
+        Args:
+            batch_inputs: Batched inputs compatible with the model signature.
+
+        Returns:
+            Dictionary mapping output names to tensors.
+
+        Raises:
+            RuntimeError: When the model returns an unsupported structure.
+        """
         mdl = self.lm.obj
         with torch.inference_mode():
             if isinstance(batch_inputs, dict):
@@ -131,7 +171,17 @@ class ModelRunner:
         raise RuntimeError("Unsupported model output type")
 
     def _handle_batch(self, items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """Process a batch of request payloads and emit encoded responses."""
+        """Process a batch of request payloads and emit encoded responses.
+
+        Args:
+            items: Sequence of encoded request payload dictionaries.
+
+        Returns:
+            List of encoded responses with outputs aligned to inputs.
+
+        Raises:
+            Exception: Propagates any model execution errors encountered.
+        """
         model_name = self.cfg.name
         route = "predict"
         INFER_REQUESTS.labels(model_name, route).inc(len(items))
@@ -171,7 +221,15 @@ class ModelRunner:
             raise
 
     async def predict(self, payload: Dict[str, Any], timeout_ms: int | None):
-        """Submit a prediction payload and await the encoded response."""
+        """Submit a prediction payload and await the encoded response.
+
+        Args:
+            payload: Request payload containing inputs and optional output mask.
+            timeout_ms: Optional timeout in milliseconds for the prediction.
+
+        Returns:
+            Encoded prediction response produced by the runner.
+        """
         async with self.sem:
             return await asyncio.wait_for(
                 self.batcher.submit(payload),

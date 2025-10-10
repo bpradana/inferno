@@ -40,10 +40,13 @@ def decode_tensor(
 ) -> torch.Tensor:
     """Decode an API tensor payload into a ``torch.Tensor`` instance.
 
-    :param obj: Dictionary or Pydantic model describing the tensor payload.
-    :param default_codec: Codec name used to improve error messages when data is
-        missing.
-    :return: Tensor constructed from the serialized payload.
+    Args:
+        obj: Dictionary or Pydantic model describing the tensor payload.
+        default_codec: Codec name used to improve error messages when data is
+            missing.
+
+    Returns:
+        Tensor constructed from the serialized payload.
     """
     if isinstance(obj, BaseModel):
         obj = obj.model_dump()
@@ -65,11 +68,16 @@ def decode_tensor(
 def encode_tensor(t: torch.Tensor, codec: str = "base64") -> Dict[str, Any]:
     """Encode a tensor into a serializable payload understood by clients.
 
-    :param t: Tensor to encode. The tensor is first detached and moved to CPU.
-    :param codec: ``"base64"`` for binary encoding or ``"json"`` for nested
-        list representation.
-    :return: Dictionary containing dtype, shape, and encoded data.
-    :raises ValueError: When an unsupported codec is requested.
+    Args:
+        t: Tensor to encode. The tensor is first detached and moved to CPU.
+        codec: ``"base64"`` for binary encoding or ``"json"`` for nested list
+            representation.
+
+    Returns:
+        Dictionary containing dtype, shape, and encoded data.
+
+    Raises:
+        ValueError: When an unsupported codec is requested.
     """
     t = t.detach().cpu().contiguous()
     arr = t.numpy()

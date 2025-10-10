@@ -15,17 +15,18 @@ class Settings(BaseSettings):
     default values are suitable for local development but can be overridden via
     environment variables or a ``.env`` file.
 
-    :ivar device: Execution device for models (``cpu``, ``cuda``, or ``auto``).
-    :ivar repo_root: File-system path containing model repository metadata.
-    :ivar preload: Whether to load active models during startup.
-    :ivar uvicorn_access_log: Enables Uvicorn access logging when set.
-    :ivar metrics_buckets: Comma-delimited histogram bucket boundaries.
-    :ivar redis_url: Connection string used for Redis-backed state storage.
-    :ivar redis_prefix: Key prefix applied to Redis state keys.
-    :ivar state_reconcile_enabled: Governs whether background reconciliation is
-        performed when Redis-based state is enabled.
-    :ivar state_reconcile_interval_s: Interval in seconds between reconciliation
-        cycles.
+    Attributes:
+        device: Execution device for models (``cpu``, ``cuda``, or ``auto``).
+        repo_root: File-system path containing model repository metadata.
+        preload: Whether to load active models during startup.
+        uvicorn_access_log: Enables Uvicorn access logging when set.
+        metrics_buckets: Comma-delimited histogram bucket boundaries.
+        redis_url: Connection string used for Redis-backed state storage.
+        redis_prefix: Key prefix applied to Redis state keys.
+        state_reconcile_enabled: Governs whether background reconciliation is
+            performed when Redis-based state is enabled.
+        state_reconcile_interval_s: Interval in seconds between reconciliation
+            cycles.
     """
     device: str = "auto"  # cpu|cuda|auto
     repo_root: str = "models"  # model repository root

@@ -18,7 +18,16 @@ from app.tensor_codec import DTYPE_MAP
 
 
 def _validate_nested_list_shape(data: Any, shape: List[int], dim: int = 0) -> None:
-    """Ensure nested list depth and lengths match the declared tensor shape."""
+    """Ensure nested list depth and lengths match the declared tensor shape.
+
+    Args:
+        data: Nested list structure representing tensor values.
+        shape: Expected shape for the tensor.
+        dim: Current recursion depth corresponding to tensor dimension index.
+
+    Raises:
+        ValueError: If the nested list does not conform to the expected shape.
+    """
     if not shape:
         if isinstance(data, list):
             raise ValueError(
@@ -42,7 +51,16 @@ def _validate_nested_list_shape(data: Any, shape: List[int], dim: int = 0) -> No
 
 
 def _ensure_base64_matches_shape(encoded: str, shape: List[int], dtype: str) -> None:
-    """Validate that a base64 payload length matches the declared tensor shape."""
+    """Validate that a base64 payload length matches the declared tensor shape.
+
+    Args:
+        encoded: Base64-encoded tensor payload.
+        shape: Expected tensor dimensions.
+        dtype: Declared tensor dtype name.
+
+    Raises:
+        ValueError: If the payload is not valid base64 or the size mismatches.
+    """
     try:
         raw = base64.b64decode(encoded, validate=True)
     except binascii.Error as exc:
@@ -63,10 +81,11 @@ def _ensure_base64_matches_shape(encoded: str, shape: List[int], dtype: str) -> 
 class TensorIn(BaseModel):
     """Tensor payload accepted by the inference API.
 
-    :param dtype: NumPy dtype name describing the element type.
-    :param shape: Tensor dimensions; empty list denotes a scalar.
-    :param data: Nested JSON-native list representation of the tensor.
-    :param base64: Base64-encoded raw tensor bytes.
+    Attributes:
+        dtype: NumPy dtype name describing the element type.
+        shape: Tensor dimensions; empty list denotes a scalar.
+        data: Nested JSON-native list representation of the tensor.
+        base64: Base64-encoded raw tensor bytes.
     """
     dtype: str
     shape: List[int]
@@ -116,7 +135,13 @@ class TensorIn(BaseModel):
 
 
 class PredictRequest(BaseModel):
-    """Request envelope for the ``predict`` RPC."""
+    """Request envelope for the ``predict`` RPC.
+
+    Attributes:
+        inputs: Mapping of tensor names to encoded tensor payloads.
+        outputs: Optional list of desired output tensor names.
+        timeout_ms: Optional client-provided prediction timeout in milliseconds.
+    """
     inputs: Dict[str, TensorIn]
     outputs: Optional[List[str]] = None
     timeout_ms: Optional[int] = Field(default=2000)
@@ -160,12 +185,21 @@ class PredictRequest(BaseModel):
 
 
 class PredictResponse(BaseModel):
-    """Response envelope returned by the ``predict`` RPC."""
+    """Response envelope returned by the ``predict`` RPC.
+
+    Attributes:
+        outputs: Mapping of output names to serialized tensors.
+    """
     outputs: Dict[str, dict]
 
 
 class LoadModelRequest(BaseModel):
-    """Request body for instructing the server to load a model version."""
+    """Request body for instructing the server to load a model version.
+
+    Attributes:
+        name: Model identifier to load.
+        version: Version number to activate and load.
+    """
     name: str
     version: int
 
@@ -185,7 +219,12 @@ class LoadModelRequest(BaseModel):
 
 
 class UnloadModelRequest(BaseModel):
-    """Request body for unloading an existing model version."""
+    """Request body for unloading an existing model version.
+
+    Attributes:
+        name: Model identifier to unload.
+        version: Version number to remove.
+    """
     name: str
     version: int
 
